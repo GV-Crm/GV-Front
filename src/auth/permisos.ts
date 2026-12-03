@@ -2,6 +2,7 @@ import { createMongoAbility, type MongoAbility } from '@casl/ability'
 import { useAbility } from '@casl/react'
 import {
   BandageIcon,
+  BanknoteIcon,
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
@@ -70,6 +71,7 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'editar', recurso: 'Empresa', texto: 'Editar los datos de la empresa', icono: BuildingIcon },
   { accion: 'ver', recurso: 'Inventario', texto: 'Ver el inventario', icono: PackageIcon },
   { accion: 'ver', recurso: 'Finanzas', texto: 'Ver las finanzas', icono: WalletIcon },
+  { accion: 'editar', recurso: 'Finanzas', texto: 'Cambiar cuánto se le paga a cada trabajador', icono: BanknoteIcon },
 ]
 
 export function crearAbility(reglas: Regla[]): AppAbility {
