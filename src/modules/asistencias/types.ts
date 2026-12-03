@@ -39,6 +39,9 @@ export interface Registro {
   JustificadoPor: string | null
 }
 
+/** Horario de un día: hora de entrada y de salida ("HH:MM", hora de México), o null si es su día de descanso. */
+export type HorarioDia = { entrada: string; salida: string } | null
+
 export interface EmpleadoDetalle {
   Uuid: string
   Nombre: string
@@ -123,17 +126,19 @@ export interface ChecadaManual {
 export interface DiaCalendario {
   fecha: string
   estado: EstadoDia
+  /** Su horario de ese día (con el que se calificó), o null si era su descanso. */
+  horario?: HorarioDia
   registros: Registro[]
   /** Entrada y salida de la jornada normal (sin el tiempo extra). Incluyen las marcas del checador. */
   entrada: string | null
   salida: string | null
   /** Todas las checadas del día en orden (registros y checador). */
   checadas: string[]
-  /** Minutos después de las 8:00 (0 si llegó a tiempo). */
+  /** Minutos después de su hora de entrada (0 si llegó a tiempo). */
   minutosTarde: number
-  /** Llegó después de las 8:15. Si además fue después de las 8:30, el día es falta. */
+  /** Llegó más de 15 min tarde. Si fueron más de 30, el día es falta. */
   retardo: boolean
-  /** Tiempo extra: desde que volvió a checar después de las 18:10 (sábado 14:10). `fin` null = sin cerrar. */
+  /** Tiempo extra: desde que volvió a checar más de 10 min después de su hora de salida. `fin` null = sin cerrar. */
   extra: { inicio: string; fin: string | null } | null
   minutosExtra: number
   /** Periodo de vacaciones que incluye este día, o null. */
@@ -170,6 +175,8 @@ export interface EmpleadoCalendario {
   vacaciones: PeriodoVacaciones[]
   /** Incapacidades que tocan el rango pedido, aunque sean futuras. */
   incapacidades?: PeriodoIncapacidad[]
+  /** Su horario de hoy, de domingo (0) a sábado (6). */
+  horarioSemanal?: HorarioDia[]
   dias: DiaCalendario[]
 }
 

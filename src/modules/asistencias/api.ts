@@ -5,6 +5,7 @@ import type {
   ChecadaManual,
   Empleado,
   EmpleadoDetalle,
+  HorarioDia,
   Incapacidades,
   PeriodoIncapacidad,
   PeriodoVacaciones,
@@ -97,4 +98,32 @@ export function cancelarPermisoSalida(id: number): Promise<unknown> {
 /** Requiere el permiso "justificar Falta". Para justificar, `motivo` es obligatorio. */
 export function justificarFalta(uuid: string, fecha: string, justificada: boolean, motivo?: string): Promise<unknown> {
   return pedirJson('/api/faltas/justificar', { method: 'POST', body: { uuid, fecha, justificada, motivo } })
+}
+
+/** Un horario del trabajador: de domingo (0) a sábado (6), y la fecha desde la que aplica. */
+export type VersionHorario = { vigenteDesde: string; dias: HorarioDia[] }
+
+export type HorarioEmpleado = {
+  hoy: string
+  /** El horario de quien no tiene uno propio (L-V 8 a 18, S 8 a 14). */
+  general: HorarioDia[]
+  /** El que aplica hoy. */
+  actual: HorarioDia[]
+  /** Todos sus horarios, del más viejo al más nuevo (los de fecha futura son cambios programados). */
+  versiones: VersionHorario[]
+}
+
+/** Horario del trabajador. Requiere "ver Asistencia", "editar Empleado" o "editar Horario". */
+export function getHorario(uuid: string): Promise<HorarioEmpleado> {
+  return pedirJson(`/api/empleados/${uuid}/horario`)
+}
+
+/** Asigna un horario desde una fecha (reemplaza el que empezara ese mismo día). Requiere "editar Horario". */
+export function guardarHorario(uuid: string, horario: VersionHorario): Promise<VersionHorario> {
+  return pedirJson(`/api/empleados/${uuid}/horario`, { method: 'PUT', body: horario })
+}
+
+/** Quita un cambio de horario: desde esa fecha vuelve a aplicar el anterior. Requiere "editar Horario". */
+export function quitarHorario(uuid: string, vigenteDesde: string): Promise<void> {
+  return pedirJson(`/api/empleados/${uuid}/horario?vigenteDesde=${vigenteDesde}`, { method: 'DELETE' })
 }

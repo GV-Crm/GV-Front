@@ -26,6 +26,7 @@ import { getCalendario, getEmpleados } from '@/modules/asistencias/api'
 import { EstatusBadge } from '@/modules/asistencias/componentes'
 import { fechaDesdeClave } from '@/modules/asistencias/formatHora'
 import type { DiaCalendario, Empleado } from '@/modules/asistencias/types'
+import HorarioTrabajador from '@/modules/asistencias/HorarioTrabajador'
 import Avatar from '@/components/Avatar'
 import EncabezadoPagina from '@/components/EncabezadoPagina'
 import Segmentos from '@/components/Segmentos'
@@ -149,6 +150,9 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
         </div>
         <SiPuede accion="gestionar" recurso="DatosPersonales">
           <DatosPersonalesTrabajador empleado={empleado} />
+        </SiPuede>
+        <SiPuede accion="editar" recurso="Horario">
+          <HorarioTrabajador uuid={empleado.Uuid} nombre={empleado.Nombre} ingreso={empleado.Ingreso} variante="icono" />
         </SiPuede>
         <SiPuede accion="editar" recurso="Empleado">
           <EditarTrabajador empleado={empleado} areas={areas} onAreaCreada={onAreaCreada} onCambio={onCambio} hoy={hoy} />

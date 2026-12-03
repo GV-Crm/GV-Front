@@ -38,7 +38,7 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
   },
   retardo: {
     etiqueta: 'Retardo',
-    descripcion: 'Registró entrada y salida, pero llegó después de las 8:15 (y antes de las 8:30).',
+    descripcion: 'Registró entrada y salida, pero llegó más de 15 min después de su hora de entrada (y menos de 30).',
     icono: AlarmClockIcon,
     celda: 'bg-yellow-50 border-yellow-200 dark:bg-yellow-500/10 dark:border-yellow-500/30',
     badge: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-200',
@@ -74,7 +74,7 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
   },
   falta: {
     etiqueta: 'Falta',
-    descripcion: 'Día laboral sin ningún registro, o llegó después de las 8:30.',
+    descripcion: 'Día laboral sin ningún registro, o llegó más de 30 min después de su hora de entrada.',
     icono: CircleXIcon,
     celda: 'bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-500/30',
     badge: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
@@ -110,7 +110,7 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
   },
   pendiente: {
     etiqueta: 'Pendiente',
-    descripcion: 'Es hoy, todavía no registra nada y aún no dan las 8:30.',
+    descripcion: 'Es hoy, todavía no registra nada y aún no pasan 30 min de su hora de entrada.',
     icono: ClockIcon,
     celda: 'border-dashed bg-card border-slate-300 dark:border-slate-500/40',
     badge: 'bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-200',
@@ -119,7 +119,7 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
   },
   descanso: {
     etiqueta: 'Descanso',
-    descripcion: 'Domingo sin registros. Se trabaja de lunes a sábado.',
+    descripcion: 'Día de descanso según su horario, sin registros.',
     icono: MoonIcon,
     celda: 'bg-slate-50 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20',
     badge: 'bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300',

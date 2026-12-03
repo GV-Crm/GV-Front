@@ -6,6 +6,7 @@ import {
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
+  CalendarClockIcon,
   ClockArrowUpIcon,
   DoorOpenIcon,
   FileCheckIcon,
@@ -38,6 +39,7 @@ export type Recurso =
   | 'Salida'
   | 'Vacaciones'
   | 'Checada'
+  | 'Horario'
   | 'Incapacidad'
   | 'Empleado'
   | 'DatosPersonales'
@@ -59,6 +61,7 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'justificar', recurso: 'Falta', texto: 'Justificar faltas', icono: FileCheckIcon },
   { accion: 'autorizar', recurso: 'Salida', texto: 'Dar permiso para salir antes', icono: DoorOpenIcon },
   { accion: 'registrar', recurso: 'Checada', texto: 'Registrar entradas, salidas y horas extra a mano', icono: ClockArrowUpIcon },
+  { accion: 'editar', recurso: 'Horario', texto: 'Asignar el horario de entrada y salida de los trabajadores', icono: CalendarClockIcon },
   { accion: 'gestionar', recurso: 'Vacaciones', texto: 'Registrar vacaciones de los trabajadores', icono: PalmtreeIcon },
   { accion: 'gestionar', recurso: 'Incapacidad', texto: 'Registrar incapacidades de los trabajadores', icono: BandageIcon },
   { accion: 'gestionar', recurso: 'Empleado', texto: 'Dar de alta y de baja trabajadores', icono: UserCogIcon },

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ClockPlusIcon, HandIcon, Loader2Icon, LogInIcon, LogOutIcon, TimerIcon, TimerOffIcon, Trash2Icon, type LucideIcon } from 'lucide-react'
 import { quitarChecadaManual, registrarChecadasManuales, type HorasManuales } from './api'
-import { formatHora } from './formatHora'
+import { formatHora, horaMas } from './formatHora'
 import type { ChecadaManual, DiaCalendario, TipoChecadaManual } from './types'
 import { usePuede } from '@/auth/permisos'
 import { Button } from '@/components/ui/button'
@@ -17,12 +17,16 @@ const TIPOS: { tipo: TipoChecadaManual; campo: keyof HorasManuales; nombre: stri
 ]
 const nombreTipo = (tipo: TipoChecadaManual) => TIPOS.find((t) => t.tipo === tipo)?.nombre ?? tipo
 
-/** Domingo = 0. Sábado sale a las 14:00 y entre semana a las 18:00 (igual que en el backend, jornada.ts). */
-function limiteExtra(fecha: string) {
-  const [a, m, d] = fecha.split('-').map(Number)
-  const dia = new Date(a, m - 1, d).getDay()
-  if (dia === 0) return null
-  return dia === 6 ? '14:10' : '18:10'
+/** El tiempo extra cuenta 10 min después de su hora de salida de ese día (igual que en el backend, jornada.ts). */
+function limiteExtra(dia: DiaCalendario) {
+  if (dia.horario === null) return null
+  const salida = dia.horario?.salida
+  if (salida) return horaMas(salida, 10).padStart(5, '0')
+  // Respuesta sin horario (backend anterior): horario general.
+  const [a, m, d] = dia.fecha.split('-').map(Number)
+  const semana = new Date(a, m - 1, d).getDay()
+  if (semana === 0) return null
+  return semana === 6 ? '14:10' : '18:10'
 }
 
 function FilaChecada({ checada, puedeQuitar, onQuitada }: { checada: ChecadaManual; puedeQuitar: boolean; onQuitada: () => void }) {
@@ -79,8 +83,8 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const limite = limiteExtra(dia.fecha)
-  // Solo se ofrecen los tipos que no tiene ya a mano ese día (y en domingo no hay tiempo extra).
+  const limite = limiteExtra(dia)
+  // Solo se ofrecen los tipos que no tiene ya a mano ese día (y en su día de descanso no hay tiempo extra).
   const disponibles = TIPOS.filter(
     (t) => !registradas.some((r) => r.Tipo === t.tipo) && (limite || (t.tipo !== 'inicio_extra' && t.tipo !== 'fin_extra')),
   )

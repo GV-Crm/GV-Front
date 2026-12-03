@@ -134,3 +134,9 @@ export function formatFecha(timestamp: string | null) {
     year: 'numeric',
   })
 }
+
+/** "08:00" + 30 → "8:30" (para los mensajes de tolerancia). */
+export function horaMas(hora: string, minutos: number) {
+  const total = Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) + minutos
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}

@@ -17,7 +17,7 @@ import {
 import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
 import { ESTADOS, MINUTOS_PARA_FALTA } from './estados'
-import { describirFechas, esManual, fechaDesdeClave, formatDuracion, formatHora, horasDelDia } from './formatHora'
+import { describirFechas, esManual, fechaDesdeClave, formatDuracion, formatHora, horaMas, horasDelDia } from './formatHora'
 import type { DiaCalendario, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import { ENTRADA } from '@/lib/animaciones'
 
@@ -191,7 +191,9 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
           <p>
             Llegó <span className="font-semibold">{formatDuracion(dia.minutosTarde)}</span> tarde.{' '}
             <span className="text-muted-foreground">
-              {dia.minutosTarde > MINUTOS_PARA_FALTA ? 'Después de las 8:30 cuenta como falta.' : 'Después de las 8:15 es retardo.'}
+              {dia.minutosTarde > MINUTOS_PARA_FALTA
+                ? `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', MINUTOS_PARA_FALTA)} cuenta como falta.`
+                : `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', 15)} es retardo.`}
             </span>
           </p>
         </div>

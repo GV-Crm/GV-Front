@@ -95,8 +95,8 @@ function AsistenciasHome() {
                         <SunIcon className={cn('size-4', COLOR_SECCION.indicadores.texto)} />
                         <span className="first-letter:uppercase">Hoy, {format(new Date(), "EEEE d 'de' MMMM", { locale: es })}</span>
                         <Ayuda>
-                            Cómo va el día de los trabajadores activos: quién llegó, quién llegó tarde (después de las 8:15), quién
-                            faltó (sin registros, o llegó después de las 8:30) y quién no ha llegado. Se actualiza al abrir esta
+                            Cómo va el día de los trabajadores activos: quién llegó, quién llegó tarde (más de 15 min después de su
+                            hora de entrada), quién faltó (sin registros, o más de 30 min tarde) y quién no ha llegado. Se actualiza al abrir esta
                             pantalla. Toca a alguien para ver su calendario.
                         </Ayuda>
                     </h2>

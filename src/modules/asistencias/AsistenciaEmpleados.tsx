@@ -25,12 +25,13 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { getCalendario, getDetalles } from './api'
-import type { DiaCalendario, EmpleadoDetalle, PeriodoIncapacidad, PeriodoVacaciones } from './types'
+import type { DiaCalendario, EmpleadoDetalle, HorarioDia, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import CalendarioMensual from './CalendarioMensual'
 import DetalleDia from './DetalleDia'
 import DescargarReporte from './DescargarReporte'
 import ChecadasManuales from './ChecadasManuales'
 import HorasTrabajadas from './HorasTrabajadas'
+import HorarioTrabajador from './HorarioTrabajador'
 import IncapacidadEmpleado from './IncapacidadEmpleado'
 import JustificarFalta from './JustificarFalta'
 import PermisoSalida from './PermisoSalida'
@@ -148,6 +149,8 @@ function AsistenciaDetalle() {
     const [version, setVersion] = useState(0)
     // Solo vuelve a pedir el calendario (permiso de salida, actualización automática): no reinicia las otras pestañas.
     const [refresco, setRefresco] = useState(0)
+    // Su horario de hoy (viene con el calendario), para el resumen del encabezado.
+    const [horarioSemanal, setHorarioSemanal] = useState<HorarioDia[] | undefined>(undefined)
 
     useEffect(() => {
         if (!uuid) return
@@ -167,6 +170,7 @@ function AsistenciaDetalle() {
         getCalendario({ uuid, desde: claveMes, hasta })
             .then((c) => {
                 if (!vigente) return
+                setHorarioSemanal(c.empleados[0]?.horarioSemanal)
                 const dias = new Map((c.empleados[0]?.dias ?? []).map((d) => [d.fecha, d]))
                 setMesCargado({
                     mes: claveMes,
@@ -307,6 +311,15 @@ function AsistenciaDetalle() {
                             {empleado.Ingreso &&
                                 ` · Ingreso ${format(fechaDesdeClave(empleado.Ingreso), 'd MMM yyyy', { locale: es })}`}
                         </p>
+                        <div className="mt-1.5 min-w-0">
+                            <HorarioTrabajador
+                                uuid={empleado.Uuid}
+                                nombre={empleado.Nombre}
+                                ingreso={empleado.Ingreso}
+                                horarioSemanal={horarioSemanal}
+                                onCambio={() => setVersion((v) => v + 1)}
+                            />
+                        </div>
                     </div>
                     <DescargarReporte
                         titulo={`Reporte mensual de asistencias · ${empleado.Nombre}`}

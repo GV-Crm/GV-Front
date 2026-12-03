@@ -67,7 +67,7 @@ function kpisDelMes(dias: DiaCalendario[]): Kpi[] {
     {
       titulo: 'Retardos',
       valor: String(retardos),
-      detalle: 'Llegó después de las 8:15 (y antes de las 8:30)',
+      detalle: 'Llegó más de 15 min tarde (y menos de 30)',
       icono: AlarmClockIcon,
       color: COLOR_SECCION.indicadores.suave,
     },
