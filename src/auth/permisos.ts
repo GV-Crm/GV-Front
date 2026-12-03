@@ -14,6 +14,7 @@ import {
   ShieldCheckIcon,
   UserCogIcon,
   UserPenIcon,
+  WalletIcon,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -40,6 +41,7 @@ export type Recurso =
   | 'Checador'
   | 'Empresa'
   | 'Inventario'
+  | 'Finanzas'
 
 /** 'manage' y 'all' son palabras especiales de CASL: "cualquier acción" y "cualquier recurso" (rol Admin). */
 export type AppAbility = MongoAbility<[Accion | 'manage', Recurso | 'all']>
@@ -61,6 +63,7 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'ver', recurso: 'Empresa', texto: 'Ver los datos de la empresa', icono: Building2Icon },
   { accion: 'editar', recurso: 'Empresa', texto: 'Editar los datos de la empresa', icono: BuildingIcon },
   { accion: 'ver', recurso: 'Inventario', texto: 'Ver el inventario', icono: PackageIcon },
+  { accion: 'ver', recurso: 'Finanzas', texto: 'Ver las finanzas', icono: WalletIcon },
 ]
 
 export function crearAbility(reglas: Regla[]): AppAbility {

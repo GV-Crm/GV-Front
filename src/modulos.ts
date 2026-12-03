@@ -9,12 +9,14 @@ import {
   ShieldCheckIcon,
   UserCogIcon,
   UserRoundIcon,
+  WalletIcon,
   type LucideIcon,
 } from 'lucide-react'
 import type { Accion, AppAbility, Recurso } from '@/auth/permisos'
 import AsistenciasModulo from '@/modules/asistencias/AsistenciasModulo'
 import ChecadorPage from '@/modules/checador/ChecadorPage'
 import EmpresaPage from '@/modules/empresa/EmpresaPage'
+import FinanzasPage from '@/modules/finanzas/FinanzasPage'
 import InventarioPage from '@/modules/inventario/InventarioPage'
 import PerfilPage from '@/modules/perfil/PerfilPage'
 import PermisosPage from '@/modules/permisos/PermisosPage'
@@ -31,7 +33,7 @@ import TrabajadoresPage from '@/modules/trabajadores/TrabajadoresPage'
  */
 
 /** Secciones del menú lateral, en el orden en que se ven. Una sección sin módulos permitidos no se muestra. */
-export const SECCIONES = ['Personal', 'Almacén', 'Administración', 'Mi cuenta'] as const
+export const SECCIONES = ['Personal', 'Almacén', 'Contabilidad', 'Administración', 'Mi cuenta'] as const
 export type Seccion = (typeof SECCIONES)[number]
 
 export type Modulo = {
@@ -80,6 +82,14 @@ export const MODULOS: Modulo[] = [
     seccion: 'Almacén',
     pagina: InventarioPage,
     permiso: { accion: 'ver', recurso: 'Inventario' },
+  },
+  {
+    nombre: 'Finanzas',
+    ruta: '/finanzas',
+    icono: WalletIcon,
+    seccion: 'Contabilidad',
+    pagina: FinanzasPage,
+    permiso: { accion: 'ver', recurso: 'Finanzas' },
   },
   {
     nombre: 'Empresa',
