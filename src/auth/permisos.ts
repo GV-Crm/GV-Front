@@ -5,6 +5,7 @@ import {
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
+  ClockArrowUpIcon,
   DoorOpenIcon,
   FileCheckIcon,
   IdCardIcon,
@@ -29,12 +30,13 @@ import {
  * Si agregas un permiso, agrégalo también en el backend (gv-one: src/lib/permisos/catalogo.ts).
  */
 
-export type Accion = 'ver' | 'justificar' | 'autorizar' | 'gestionar' | 'editar' | 'cambiar'
+export type Accion = 'ver' | 'justificar' | 'autorizar' | 'gestionar' | 'editar' | 'cambiar' | 'registrar'
 export type Recurso =
   | 'Asistencia'
   | 'Falta'
   | 'Salida'
   | 'Vacaciones'
+  | 'Checada'
   | 'Incapacidad'
   | 'Empleado'
   | 'DatosPersonales'
@@ -55,6 +57,7 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'ver', recurso: 'Asistencia', texto: 'Ver asistencias y reportes', icono: CalendarCheckIcon },
   { accion: 'justificar', recurso: 'Falta', texto: 'Justificar faltas', icono: FileCheckIcon },
   { accion: 'autorizar', recurso: 'Salida', texto: 'Dar permiso para salir antes', icono: DoorOpenIcon },
+  { accion: 'registrar', recurso: 'Checada', texto: 'Registrar entradas, salidas y horas extra a mano', icono: ClockArrowUpIcon },
   { accion: 'gestionar', recurso: 'Vacaciones', texto: 'Registrar vacaciones de los trabajadores', icono: PalmtreeIcon },
   { accion: 'gestionar', recurso: 'Incapacidad', texto: 'Registrar incapacidades de los trabajadores', icono: BandageIcon },
   { accion: 'gestionar', recurso: 'Empleado', texto: 'Dar de alta y de baja trabajadores', icono: UserCogIcon },

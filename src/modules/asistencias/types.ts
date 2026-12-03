@@ -107,6 +107,19 @@ export interface Incapacidades {
   diasDeVacaciones: string[]
 }
 
+/** Qué marca una checada a mano. */
+export type TipoChecadaManual = 'entrada' | 'salida' | 'inicio_extra' | 'fin_extra'
+
+/** Checada registrada a mano desde GV One cuando el checador falló. Cuenta igual que las del checador. */
+export interface ChecadaManual {
+  id: number
+  FechaHora: string
+  Tipo: TipoChecadaManual
+  Motivo: string
+  RegistradoPor: string | null
+  RegistradoEn?: string
+}
+
 export interface DiaCalendario {
   fecha: string
   estado: EstadoDia
@@ -127,6 +140,8 @@ export interface DiaCalendario {
   vacaciones: PeriodoVacaciones | null
   /** Incapacidad que incluye este día, o null. (Opcional: un backend sin incapacidades no la manda.) */
   incapacidad?: PeriodoIncapacidad | null
+  /** Checadas que se registraron a mano ese día. (Opcional: un backend sin esta función no las manda.) */
+  checadasManuales?: ChecadaManual[]
   /** Permiso de salida del día (el que usó, o el último que se le dio), o null. */
   permisoSalida: PermisoSalida | null
 }

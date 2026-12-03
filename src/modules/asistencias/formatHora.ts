@@ -8,6 +8,13 @@ export function vacacionProgramada<T extends PeriodoVacaciones>(vacaciones: T[],
   return vacaciones.find((p) => p.Fechas.includes(fecha)) ?? null
 }
 
+/** ¿Esa hora del día se registró a mano (porque falló el checador)? */
+export function esManual(dia: DiaCalendario | undefined, hora: string | null) {
+  if (!hora || !dia?.checadasManuales?.length) return false
+  const ms = Date.parse(hora)
+  return dia.checadasManuales.some((c) => Date.parse(c.FechaHora) === ms)
+}
+
 /** Días laborables (lunes a sábado) entre dos fechas `YYYY-MM-DD`, incluidas. */
 const FECHA_VALIDA = /^\d{4}-\d{2}-\d{2}$/
 /** Tope para no congelar la pantalla con un rango absurdo (p. ej. mientras se escribe el año a mano). */

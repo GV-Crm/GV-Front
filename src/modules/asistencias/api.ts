@@ -2,6 +2,7 @@ import { pedirJson } from '@/lib/api'
 import type {
   Asistencia,
   Calendario,
+  ChecadaManual,
   Empleado,
   EmpleadoDetalle,
   Incapacidades,
@@ -62,6 +63,22 @@ export function registrarIncapacidad(uuid: string, fechas: string[], nota?: stri
 /** Quita una incapacidad. Requiere "gestionar Incapacidad". */
 export function quitarIncapacidad(id: number): Promise<unknown> {
   return pedirJson(`/api/incapacidades/${id}`, { method: 'DELETE' })
+}
+
+/** Horas `HH:MM` (hora de México) de las checadas a mano de un día. Las que no se llenan no se mandan. */
+export type HorasManuales = { entrada?: string; salida?: string; inicioExtra?: string; finExtra?: string }
+
+/**
+ * Registra a mano las checadas de un día (cuando falló el checador). `motivo` es obligatorio.
+ * Requiere "registrar Checada".
+ */
+export function registrarChecadasManuales(uuid: string, fecha: string, horas: HorasManuales, motivo: string): Promise<ChecadaManual[]> {
+  return pedirJson('/api/checadas-manuales', { method: 'POST', body: { uuid, fecha, ...horas, motivo } })
+}
+
+/** Quita una checada a mano. Requiere "registrar Checada". */
+export function quitarChecadaManual(id: number): Promise<unknown> {
+  return pedirJson(`/api/checadas-manuales/${id}`, { method: 'DELETE' })
 }
 
 /**

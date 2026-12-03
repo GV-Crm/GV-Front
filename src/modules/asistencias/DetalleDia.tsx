@@ -17,11 +17,20 @@ import {
 import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
 import { ESTADOS, MINUTOS_PARA_FALTA } from './estados'
-import { describirFechas, fechaDesdeClave, formatDuracion, formatHora, horasDelDia } from './formatHora'
+import { describirFechas, esManual, fechaDesdeClave, formatDuracion, formatHora, horasDelDia } from './formatHora'
 import type { DiaCalendario, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import { ENTRADA } from '@/lib/animaciones'
 
-type Paso = { titulo: string; hora: string | null; icono: LucideIcon; obligatorio: boolean }
+type Paso = { titulo: string; hora: string | null; icono: LucideIcon; obligatorio: boolean; manual?: boolean }
+
+/** Etiqueta para una hora que se registró a mano (falló el checador). */
+function EtiquetaManual() {
+  return (
+    <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+      a mano
+    </span>
+  )
+}
 
 function LineaDeTiempo({ pasos }: { pasos: Paso[] }) {
   return (
@@ -44,7 +53,10 @@ function LineaDeTiempo({ pasos }: { pasos: Paso[] }) {
             <div className="flex flex-1 items-baseline justify-between gap-2">
               <span className="text-sm">{paso.titulo}</span>
               {paso.hora ? (
-                <span className="font-semibold tabular-nums">{formatHora(paso.hora)}</span>
+                <span className="flex items-center gap-1.5">
+                  {paso.manual && <EtiquetaManual />}
+                  <span className="font-semibold tabular-nums">{formatHora(paso.hora)}</span>
+                </span>
               ) : (
                 <span className={cn('text-sm', faltante ? 'font-medium text-amber-600' : 'text-muted-foreground')}>
                   {faltante ? 'Sin registrar' : '—'}
@@ -67,6 +79,8 @@ type Props = {
   programada?: PeriodoVacaciones | null
   /** Si el día es futuro y cae en una incapacidad ya registrada. */
   incapacidadProgramada?: PeriodoIncapacidad | null
+  /** Las checadas a mano del día y, con permiso, el formulario para registrarlas. */
+  checadasManuales?: ReactNode
 }
 
 function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapacidad; programada: boolean }) {
@@ -101,7 +115,7 @@ function PeriodoDeVacaciones({ periodo, programada }: { periodo: PeriodoVacacion
   )
 }
 
-function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada }: Props) {
+function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, checadasManuales }: Props) {
   if (!fecha) {
     return (
       <div className={cn('flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground', ENTRADA)}>
@@ -163,10 +177,10 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada }: P
       {dia && dia.estado !== 'justificada' && !sinFalta && (
         <LineaDeTiempo
           pasos={[
-            { titulo: 'Entrada', hora: horas.entrada, icono: LogInIcon, obligatorio: asistio },
+            { titulo: 'Entrada', hora: horas.entrada, icono: LogInIcon, obligatorio: asistio, manual: esManual(dia, horas.entrada) },
             { titulo: 'Inicio de comida', hora: horas.inicioComida, icono: UtensilsIcon, obligatorio: false },
             { titulo: 'Fin de comida', hora: horas.finComida, icono: CoffeeIcon, obligatorio: false },
-            { titulo: 'Salida', hora: horas.salida, icono: LogOutIcon, obligatorio: asistio },
+            { titulo: 'Salida', hora: horas.salida, icono: LogOutIcon, obligatorio: asistio, manual: esManual(dia, horas.salida) },
           ]}
         />
       )}
@@ -210,8 +224,9 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada }: P
             </span>
             <span className="font-semibold tabular-nums">{formatDuracion(dia.minutosExtra)}</span>
           </p>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
             {formatHora(dia.extra.inicio)} – {dia.extra.fin ? formatHora(dia.extra.fin) : 'sin checar su salida'}
+            {(esManual(dia, dia.extra.inicio) || esManual(dia, dia.extra.fin)) && <EtiquetaManual />}
           </p>
           {!dia.extra.fin && (
             <p className="text-xs text-muted-foreground">
@@ -227,6 +242,8 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada }: P
           <span className="font-medium">{motivos.join(', ')}</span>
         </div>
       )}
+
+      {checadasManuales}
 
       {accion}
     </div>

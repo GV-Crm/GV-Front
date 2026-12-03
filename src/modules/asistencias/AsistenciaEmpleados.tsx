@@ -29,6 +29,7 @@ import type { DiaCalendario, EmpleadoDetalle, PeriodoIncapacidad, PeriodoVacacio
 import CalendarioMensual from './CalendarioMensual'
 import DetalleDia from './DetalleDia'
 import DescargarReporte from './DescargarReporte'
+import ChecadasManuales from './ChecadasManuales'
 import HorasTrabajadas from './HorasTrabajadas'
 import IncapacidadEmpleado from './IncapacidadEmpleado'
 import JustificarFalta from './JustificarFalta'
@@ -249,6 +250,17 @@ function AsistenciaDetalle() {
             fecha={seleccionado}
             dia={diaSeleccionado}
             programada={seleccionado && !diaSeleccionado ? vacacionProgramada(vacacionesDelMes, seleccionado, hoyClave) : null}
+            checadasManuales={
+                diaSeleccionado && (
+                    <ChecadasManuales
+                        key={diaSeleccionado.fecha}
+                        uuid={uuid}
+                        dia={diaSeleccionado}
+                        hoy={hoyClave}
+                        onCambio={() => setRefresco((v) => v + 1)}
+                    />
+                )
+            }
             incapacidadProgramada={
                 seleccionado && !diaSeleccionado ? vacacionProgramada(incapacidadesDelMes, seleccionado, hoyClave) : null
             }
