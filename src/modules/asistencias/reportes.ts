@@ -46,6 +46,7 @@ function textoDelEstado(d: DiaCalendario) {
     const etiqueta = ESTADOS[d.estado].etiqueta
     const justificacion = d.registros.find((r) => r.Justificacion)?.Justificacion
     if (justificacion) return `${etiqueta}: ${justificacion}`
+    if (d.estado === 'incapacidad' && d.incapacidad?.Nota) return `${etiqueta}: ${d.incapacidad.Nota}`
     if (d.retardo && d.entrada) return `${etiqueta} · llegó ${formatDuracion(d.minutosTarde)} tarde`
     return etiqueta
 }

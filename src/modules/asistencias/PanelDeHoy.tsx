@@ -43,7 +43,9 @@ function agrupar(empleados: EmpleadoCalendario[]) {
     retardos: presentes.filter((p) => p.dia.retardo).sort((a, b) => b.dia.minutosTarde - a.dia.minutosTarde),
     faltas: personas.filter((p) => p.dia.estado === 'falta').sort(porNombre),
     pendientes: personas.filter((p) => p.dia.estado === 'pendiente').sort(porNombre),
-    ausencias: personas.filter((p) => p.dia.estado === 'vacaciones' || p.dia.estado === 'justificada').sort(porNombre),
+    ausencias: personas
+      .filter((p) => p.dia.estado === 'vacaciones' || p.dia.estado === 'incapacidad' || p.dia.estado === 'justificada')
+      .sort(porNombre),
     extra: personas
       .filter((p) => p.dia.minutosExtra > 0 || (p.dia.extra && !p.dia.extra.fin))
       .sort((a, b) => b.dia.minutosExtra - a.dia.minutosExtra),
@@ -165,7 +167,7 @@ const horario = (d: DiaCalendario) =>
 
 /**
  * Panel del día: un conteo chico por situación (con el color de cada estado) y, sobre todo, la lista de quiénes son:
- * quién faltó, quién llegó tarde y por cuánto, quién no ha llegado, quién está de vacaciones y quién hace tiempo extra.
+ * quién faltó, quién llegó tarde y por cuánto, quién no ha llegado, quién está de vacaciones o con incapacidad y quién hace tiempo extra.
  */
 function PanelDeHoy({ empleados, onCambio }: { empleados: EmpleadoCalendario[]; onCambio: () => void }) {
   const g = agrupar(empleados)
@@ -194,7 +196,7 @@ function PanelDeHoy({ empleados, onCambio }: { empleados: EmpleadoCalendario[]; 
     { titulo: 'Con permiso', personas: g.conPermiso, icono: DoorOpenIcon, tarjeta: ESTADOS.permiso.celda, icon: ESTADOS.permiso.badge, numero: ESTADOS.permiso.texto },
     { titulo: 'Faltas', personas: g.faltas, icono: CircleXIcon, tarjeta: ESTADOS.falta.celda, icon: ESTADOS.falta.badge, numero: ESTADOS.falta.texto },
     { titulo: 'Aún no llegan', personas: g.pendientes, icono: ClockIcon, tarjeta: 'bg-card border-slate-200 dark:border-slate-500/30', icon: ESTADOS.pendiente.badge, numero: ESTADOS.pendiente.texto },
-    { titulo: 'Vacaciones / justificadas', personas: g.ausencias, icono: PalmtreeIcon, tarjeta: ESTADOS.vacaciones.celda, icon: ESTADOS.vacaciones.badge, numero: ESTADOS.vacaciones.texto },
+    { titulo: 'Vacaciones / incapacidad / justificadas', personas: g.ausencias, icono: PalmtreeIcon, tarjeta: ESTADOS.vacaciones.celda, icon: ESTADOS.vacaciones.badge, numero: ESTADOS.vacaciones.texto },
   ]
 
   return (
@@ -272,7 +274,7 @@ function PanelDeHoy({ empleados, onCambio }: { empleados: EmpleadoCalendario[]; 
         {g.ausencias.length > 0 && (
           <Grupo
             posicion={4}
-            titulo="Vacaciones y faltas justificadas"
+            titulo="Vacaciones, incapacidades y faltas justificadas"
             icono={PalmtreeIcon}
             color={ESTADOS.vacaciones.badge}
             personas={g.ausencias}

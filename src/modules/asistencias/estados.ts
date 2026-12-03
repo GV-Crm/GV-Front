@@ -2,6 +2,7 @@ import {
   AlarmClockIcon,
   CircleCheckIcon,
   CircleXIcon,
+  BandageIcon,
   ClockIcon,
   DoorOpenIcon,
   FileCheckIcon,
@@ -98,6 +99,15 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
     punto: 'bg-teal-600',
     texto: 'text-teal-800 dark:text-teal-300',
   },
+  incapacidad: {
+    etiqueta: 'Incapacidad',
+    descripcion: 'Día laboral dentro de una incapacidad registrada: no cuenta como falta.',
+    icono: BandageIcon,
+    celda: 'bg-fuchsia-50 border-fuchsia-200 dark:bg-fuchsia-500/10 dark:border-fuchsia-500/30',
+    badge: 'bg-fuchsia-100 text-fuchsia-900 dark:bg-fuchsia-500/20 dark:text-fuchsia-200',
+    punto: 'bg-fuchsia-600',
+    texto: 'text-fuchsia-800 dark:text-fuchsia-300',
+  },
   pendiente: {
     etiqueta: 'Pendiente',
     descripcion: 'Es hoy, todavía no registra nada y aún no dan las 8:30.',
@@ -127,6 +137,7 @@ export const ORDEN_ESTADOS: EstadoDia[] = [
   'falta',
   'justificada',
   'vacaciones',
+  'incapacidad',
   'pendiente',
   'descanso',
 ]

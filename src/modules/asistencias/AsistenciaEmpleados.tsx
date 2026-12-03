@@ -4,6 +4,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
     ArrowLeftIcon,
+    BandageIcon,
     CalendarCheckIcon,
     CalendarDaysIcon,
     ChartPieIcon,
@@ -24,11 +25,12 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { getCalendario, getDetalles } from './api'
-import type { DiaCalendario, EmpleadoDetalle, PeriodoVacaciones } from './types'
+import type { DiaCalendario, EmpleadoDetalle, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import CalendarioMensual from './CalendarioMensual'
 import DetalleDia from './DetalleDia'
 import DescargarReporte from './DescargarReporte'
 import HorasTrabajadas from './HorasTrabajadas'
+import IncapacidadEmpleado from './IncapacidadEmpleado'
 import JustificarFalta from './JustificarFalta'
 import PermisoSalida from './PermisoSalida'
 import ResumenEmpleado from './ResumenEmpleado'
@@ -41,14 +43,18 @@ import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { Skeleton } from '@/components/ui/skeleton'
 
-type Vista = 'calendario' | 'horas' | 'resumen' | 'vacaciones'
+type Vista = 'calendario' | 'horas' | 'resumen' | 'vacaciones' | 'incapacidad'
 
 const VISTAS = [
     { id: 'calendario', nombre: 'Calendario', icono: CalendarDaysIcon },
     { id: 'horas', nombre: 'Horas', icono: ClockIcon },
     { id: 'resumen', nombre: 'Resumen', icono: ChartPieIcon },
     { id: 'vacaciones', nombre: 'Vacaciones', icono: PalmtreeIcon },
+    { id: 'incapacidad', nombre: 'Incapacidad', icono: BandageIcon },
 ] as const
+
+/** Las pestañas que no dependen del mes: ahí no se muestra el selector de mes. */
+const VISTAS_SIN_MES: Vista[] = ['vacaciones', 'incapacidad']
 
 /** Sin fecha de ingreso, el selector de mes muestra hasta este número de meses atrás. */
 const MESES_ATRAS_SIN_INGRESO = 24
@@ -112,7 +118,13 @@ function Leyenda({ dias, className }: { dias: DiaCalendario[]; className?: strin
 }
 
 type MesCargado =
-    | { mes: string; hoy: string; dias: Map<string, DiaCalendario>; vacaciones: PeriodoVacaciones[] }
+    | {
+          mes: string
+          hoy: string
+          dias: Map<string, DiaCalendario>
+          vacaciones: PeriodoVacaciones[]
+          incapacidades: PeriodoIncapacidad[]
+      }
     | { mes: string; error: true }
 
 /** Hasta cuántos meses adelante se puede ver el calendario (para las vacaciones programadas). */
@@ -155,7 +167,13 @@ function AsistenciaDetalle() {
             .then((c) => {
                 if (!vigente) return
                 const dias = new Map((c.empleados[0]?.dias ?? []).map((d) => [d.fecha, d]))
-                setMesCargado({ mes: claveMes, hoy: c.hoy, dias, vacaciones: c.empleados[0]?.vacaciones ?? [] })
+                setMesCargado({
+                    mes: claveMes,
+                    hoy: c.hoy,
+                    dias,
+                    vacaciones: c.empleados[0]?.vacaciones ?? [],
+                    incapacidades: c.empleados[0]?.incapacidades ?? [],
+                })
             })
             .catch((err) => {
                 console.error('Error al obtener el calendario:', err)
@@ -178,6 +196,7 @@ function AsistenciaDetalle() {
     // Los meses futuros solo muestran las vacaciones programadas.
     const puedeAvanzar = mes < sumarMeses(mesActual, MESES_A_FUTURO)
     const vacacionesDelMes = datosMes?.vacaciones ?? []
+    const incapacidadesDelMes = datosMes?.incapacidades ?? []
     const hoyClave = datosMes?.hoy ?? claveFecha(new Date())
 
     // Con un permiso de salida abierto hoy, se vuelve a pedir cada 15 s para que su checada aparezca sola.
@@ -230,6 +249,9 @@ function AsistenciaDetalle() {
             fecha={seleccionado}
             dia={diaSeleccionado}
             programada={seleccionado && !diaSeleccionado ? vacacionProgramada(vacacionesDelMes, seleccionado, hoyClave) : null}
+            incapacidadProgramada={
+                seleccionado && !diaSeleccionado ? vacacionProgramada(incapacidadesDelMes, seleccionado, hoyClave) : null
+            }
             accion={
                 diaSeleccionado && ESTADOS_JUSTIFICABLES.includes(diaSeleccionado.estado) ? (
                     <SiPuede accion="justificar" recurso="Falta">
@@ -289,14 +311,15 @@ function AsistenciaDetalle() {
                     opciones={VISTAS}
                     valor={vista}
                     onCambio={setVista}
+                    compactoEnMovil
                     className="w-full sm:w-fit"
                 />
 
-                {/* Las vacaciones no dependen del mes: ahí no se muestra el selector. */}
+                {/* Las vacaciones y las incapacidades no dependen del mes: ahí no se muestra el selector. */}
                 <div
                     className={cn(
                         'flex items-center gap-1 rounded-lg border bg-card p-0.5 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none',
-                        vista === 'vacaciones' && 'hidden',
+                        VISTAS_SIN_MES.includes(vista) && 'hidden',
                     )}
                 >
                     <Button
@@ -362,6 +385,8 @@ function AsistenciaDetalle() {
 
             {vista === 'vacaciones' ? (
                 <VacacionesEmpleado key={version} uuid={uuid} onCambio={() => setVersion((v) => v + 1)} />
+            ) : vista === 'incapacidad' ? (
+                <IncapacidadEmpleado uuid={uuid} onCambio={() => setRefresco((v) => v + 1)} />
             ) : mesCargado && 'error' in mesCargado && !cargandoMes ? (
                 <div className="rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
                     No se pudo cargar este mes. Revisa tu conexión e inténtalo de nuevo.
@@ -385,6 +410,7 @@ function AsistenciaDetalle() {
                                 dias={dias}
                                 hoy={hoyClave}
                                 vacaciones={vacacionesDelMes}
+                                incapacidades={incapacidadesDelMes}
                                 seleccionado={seleccionado}
                                 onSeleccionar={seleccionar}
                                 cargando={cargandoMes}

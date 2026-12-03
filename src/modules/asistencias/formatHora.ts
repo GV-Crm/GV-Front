@@ -3,7 +3,7 @@ import { es } from 'date-fns/locale'
 import type { DiaCalendario, PeriodoVacaciones } from './types'
 
 /** Solicitud de vacaciones que incluye un día futuro, si hay: vacaciones programadas. */
-export function vacacionProgramada(vacaciones: PeriodoVacaciones[], fecha: string, hoy: string) {
+export function vacacionProgramada<T extends PeriodoVacaciones>(vacaciones: T[], fecha: string, hoy: string): T | null {
   if (fecha <= hoy) return null
   return vacaciones.find((p) => p.Fechas.includes(fecha)) ?? null
 }

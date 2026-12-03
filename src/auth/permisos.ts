@@ -1,6 +1,7 @@
 import { createMongoAbility, type MongoAbility } from '@casl/ability'
 import { useAbility } from '@casl/react'
 import {
+  BandageIcon,
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
@@ -34,6 +35,7 @@ export type Recurso =
   | 'Falta'
   | 'Salida'
   | 'Vacaciones'
+  | 'Incapacidad'
   | 'Empleado'
   | 'DatosPersonales'
   | 'Permiso'
@@ -54,6 +56,7 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'justificar', recurso: 'Falta', texto: 'Justificar faltas', icono: FileCheckIcon },
   { accion: 'autorizar', recurso: 'Salida', texto: 'Dar permiso para salir antes', icono: DoorOpenIcon },
   { accion: 'gestionar', recurso: 'Vacaciones', texto: 'Registrar vacaciones de los trabajadores', icono: PalmtreeIcon },
+  { accion: 'gestionar', recurso: 'Incapacidad', texto: 'Registrar incapacidades de los trabajadores', icono: BandageIcon },
   { accion: 'gestionar', recurso: 'Empleado', texto: 'Dar de alta y de baja trabajadores', icono: UserCogIcon },
   { accion: 'editar', recurso: 'Empleado', texto: 'Editar el perfil de los trabajadores', icono: UserPenIcon },
   { accion: 'gestionar', recurso: 'DatosPersonales', texto: 'Ver y editar datos personales de los trabajadores', icono: IdCardIcon },

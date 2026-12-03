@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { ESTADOS } from './estados'
 import { claveFecha, formatHora, horasDelDia, vacacionProgramada } from './formatHora'
-import type { DiaCalendario, PeriodoVacaciones } from './types'
+import type { DiaCalendario, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import { Skeleton } from '@/components/ui/skeleton'
 
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -30,9 +30,21 @@ type Props = {
   direccion?: 'derecha' | 'izquierda' | null
   /** Periodos de vacaciones del mes: los días futuros que caen en uno se muestran como programados. */
   vacaciones?: PeriodoVacaciones[]
+  /** Incapacidades del mes: los días futuros que caen en una se muestran como programados. */
+  incapacidades?: PeriodoIncapacidad[]
 }
 
-function CalendarioMensual({ mes, dias, hoy, seleccionado, onSeleccionar, cargando, direccion = null, vacaciones = [] }: Props) {
+function CalendarioMensual({
+  mes,
+  dias,
+  hoy,
+  seleccionado,
+  onSeleccionar,
+  cargando,
+  direccion = null,
+  vacaciones = [],
+  incapacidades = [],
+}: Props) {
   const celdas = celdasDelMes(mes)
 
   return (
@@ -58,8 +70,15 @@ function CalendarioMensual({ mes, dias, hoy, seleccionado, onSeleccionar, cargan
           if (cargando) return <Skeleton key={fecha} className="h-11 rounded-lg sm:h-14 xl:h-[4.5rem]" />
 
           const dia = dias.get(fecha)
+          const incapacidad = !dia && vacacionProgramada(incapacidades, fecha, hoy)
           const programada = !dia && vacacionProgramada(vacaciones, fecha, hoy)
-          const estilo = dia ? ESTADOS[dia.estado] : programada ? { ...ESTADOS.vacaciones, etiqueta: 'Vacaciones (programadas)' } : null
+          const estilo = dia
+            ? ESTADOS[dia.estado]
+            : incapacidad
+              ? { ...ESTADOS.incapacidad, etiqueta: 'Incapacidad (programada)' }
+              : programada
+                ? { ...ESTADOS.vacaciones, etiqueta: 'Vacaciones (programadas)' }
+                : null
           const { entrada, salida } = horasDelDia(dia)
           const horario = entrada || salida ? `${formatHora(entrada)} – ${formatHora(salida)}` : null
           const justificacion = dia?.registros.find((r) => r.Justificacion)?.Justificacion

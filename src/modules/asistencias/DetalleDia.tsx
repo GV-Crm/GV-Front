@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   MousePointerClickIcon,
   PalmtreeIcon,
+  BandageIcon,
   TimerIcon,
   UtensilsIcon,
   type LucideIcon,
@@ -17,7 +18,7 @@ import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
 import { ESTADOS, MINUTOS_PARA_FALTA } from './estados'
 import { describirFechas, fechaDesdeClave, formatDuracion, formatHora, horasDelDia } from './formatHora'
-import type { DiaCalendario, PeriodoVacaciones } from './types'
+import type { DiaCalendario, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import { ENTRADA } from '@/lib/animaciones'
 
 type Paso = { titulo: string; hora: string | null; icono: LucideIcon; obligatorio: boolean }
@@ -64,6 +65,24 @@ type Props = {
   accion?: ReactNode
   /** Si el día es futuro y cae en un periodo de vacaciones ya registrado. */
   programada?: PeriodoVacaciones | null
+  /** Si el día es futuro y cae en una incapacidad ya registrada. */
+  incapacidadProgramada?: PeriodoIncapacidad | null
+}
+
+function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapacidad; programada: boolean }) {
+  return (
+    <div className="space-y-1 rounded-lg border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-sm dark:border-fuchsia-500/30 dark:bg-fuchsia-500/10">
+      <p className="flex items-center gap-2 text-xs font-semibold text-fuchsia-800 dark:text-fuchsia-300">
+        <BandageIcon className="size-4" />
+        {programada ? 'Incapacidad programada' : 'Con incapacidad'}
+      </p>
+      <p>
+        <span className="text-muted-foreground">Incapacidad de {periodo.Dias} {periodo.Dias === 1 ? 'día' : 'días'}: </span>
+        {describirFechas(periodo.Fechas)}
+      </p>
+      {periodo.Nota && <p className="text-sm break-words whitespace-pre-line">{periodo.Nota}</p>}
+    </div>
+  )
 }
 
 function PeriodoDeVacaciones({ periodo, programada }: { periodo: PeriodoVacaciones; programada: boolean }) {
@@ -82,7 +101,7 @@ function PeriodoDeVacaciones({ periodo, programada }: { periodo: PeriodoVacacion
   )
 }
 
-function DetalleDia({ fecha, dia, accion, programada }: Props) {
+function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada }: Props) {
   if (!fecha) {
     return (
       <div className={cn('flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground', ENTRADA)}>
@@ -105,9 +124,11 @@ function DetalleDia({ fecha, dia, accion, programada }: Props) {
   // El activo ya se ve con su cuenta regresiva en la acción del día.
   const permiso = dia?.permisoSalida?.situacion === 'activo' ? null : (dia?.permisoSalida ?? null)
   const periodoVacaciones = dia?.vacaciones ?? programada ?? null
-  // De vacaciones no se muestra el motivo de una falta guardada antes de registrarlas.
+  const periodoIncapacidad = dia?.incapacidad ?? incapacidadProgramada ?? null
+  // De vacaciones o con incapacidad no se muestra el motivo de una falta guardada antes de registrarlas.
+  const sinFalta = dia?.estado === 'vacaciones' || dia?.estado === 'incapacidad'
   const motivos =
-    dia?.estado === 'vacaciones' ? [] : [...new Set(dia?.registros.map((r) => r.Estado?.Motivo.trim()).filter(Boolean))]
+    sinFalta ? [] : [...new Set(dia?.registros.map((r) => r.Estado?.Motivo.trim()).filter(Boolean))]
   // Solo las faltas justificadas tienen este texto.
   const justificacion = dia?.registros.find((r) => r.Justificacion)
 
@@ -120,11 +141,12 @@ function DetalleDia({ fecha, dia, accion, programada }: Props) {
             <EstadoBadge estado={dia.estado} />
             <p className="text-xs text-muted-foreground">{ESTADOS[dia.estado].descripcion}</p>
           </div>
-        ) : programada ? null : (
+        ) : programada || incapacidadProgramada ? null : (
           <p className="text-sm text-muted-foreground">Sin información: día futuro o anterior a su ingreso.</p>
         )}
       </div>
 
+      {periodoIncapacidad && <PeriodoDeIncapacidad periodo={periodoIncapacidad} programada={!dia} />}
       {periodoVacaciones && <PeriodoDeVacaciones periodo={periodoVacaciones} programada={!dia} />}
 
       {justificacion && (
@@ -138,7 +160,7 @@ function DetalleDia({ fecha, dia, accion, programada }: Props) {
       )}
 
       {/* En una falta justificada todas las horas están vacías: no hace falta mostrarlas. */}
-      {dia && dia.estado !== 'justificada' && dia.estado !== 'vacaciones' && (
+      {dia && dia.estado !== 'justificada' && !sinFalta && (
         <LineaDeTiempo
           pasos={[
             { titulo: 'Entrada', hora: horas.entrada, icono: LogInIcon, obligatorio: asistio },

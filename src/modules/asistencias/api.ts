@@ -1,5 +1,14 @@
 import { pedirJson } from '@/lib/api'
-import type { Asistencia, Calendario, Empleado, EmpleadoDetalle, PeriodoVacaciones, Vacaciones } from './types'
+import type {
+  Asistencia,
+  Calendario,
+  Empleado,
+  EmpleadoDetalle,
+  Incapacidades,
+  PeriodoIncapacidad,
+  PeriodoVacaciones,
+  Vacaciones,
+} from './types'
 
 export function getAsistencias(): Promise<Asistencia[]> {
   return pedirJson('/api/asistencias')
@@ -35,6 +44,24 @@ export function registrarVacaciones(uuid: string, fechas: string[], nota?: strin
 /** Quita un periodo de vacaciones. Requiere "gestionar Vacaciones". */
 export function quitarVacaciones(id: number): Promise<unknown> {
   return pedirJson(`/api/vacaciones/${id}`, { method: 'DELETE' })
+}
+
+/** Incapacidades registradas del trabajador. Requiere "ver Asistencia". */
+export function getIncapacidades(uuid: string): Promise<Incapacidades> {
+  return pedirJson(`/api/empleados/${uuid}/incapacidades`)
+}
+
+/**
+ * Registra una incapacidad con sus días exactos (YYYY-MM-DD; pueden ser salteados, sin domingos) y su leyenda.
+ * Requiere "gestionar Incapacidad".
+ */
+export function registrarIncapacidad(uuid: string, fechas: string[], nota?: string): Promise<PeriodoIncapacidad> {
+  return pedirJson('/api/incapacidades', { method: 'POST', body: { uuid, fechas, nota } })
+}
+
+/** Quita una incapacidad. Requiere "gestionar Incapacidad". */
+export function quitarIncapacidad(id: number): Promise<unknown> {
+  return pedirJson(`/api/incapacidades/${id}`, { method: 'DELETE' })
 }
 
 /**

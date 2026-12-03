@@ -172,7 +172,12 @@ function ResumenSemanal({
       </div>
 
       {/* Todas las semanas del mes: se elige una para verla arriba. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="tablist" aria-label="Semanas del mes">
+      {/* En el celular se deslizan de lado; en pantallas grandes van en cuadrícula. */}
+      <div
+        className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6"
+        role="tablist"
+        aria-label="Semanas del mes"
+      >
         {semanas.map((s, i) => {
           const activa = s.clave === semana.clave
           return (
@@ -184,7 +189,7 @@ function ResumenSemanal({
               onClick={() => onSeleccionar(s.clave)}
               style={retrasoEscalonado(i + 1)}
               className={cn(
-                'flex flex-col gap-1.5 rounded-lg border bg-card p-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                'flex w-36 shrink-0 snap-start flex-col gap-1.5 rounded-lg border bg-card p-2.5 text-left sm:w-auto transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                 activa && COLOR_SECCION.indicadores.marcado,
                 ENTRADA,
               )}

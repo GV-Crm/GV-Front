@@ -59,6 +59,7 @@ export type EstadoDia =
   | 'falta'
   | 'justificada'
   | 'vacaciones'
+  | 'incapacidad'
   | 'pendiente'
   | 'descanso'
 
@@ -88,6 +89,24 @@ export interface PeriodoVacaciones {
   RegistradoEn?: string
 }
 
+/**
+ * Incapacidad: igual que una solicitud de vacaciones (días exactos, pueden ser salteados).
+ * `Nota` es la leyenda de la incapacidad (motivo, folio del IMSS…).
+ */
+export type PeriodoIncapacidad = PeriodoVacaciones
+
+/** Incapacidades de un trabajador (GET /api/empleados/:uuid/incapacidades). */
+export interface Incapacidades {
+  ingreso: string | null
+  hoy: string
+  /** Suma de los días de todas sus incapacidades. */
+  totalDias: number
+  /** De la más reciente a la más antigua. */
+  periodos: PeriodoIncapacidad[]
+  /** Días que ya tiene de vacaciones: ahí no se puede registrar incapacidad. */
+  diasDeVacaciones: string[]
+}
+
 export interface DiaCalendario {
   fecha: string
   estado: EstadoDia
@@ -106,6 +125,8 @@ export interface DiaCalendario {
   minutosExtra: number
   /** Periodo de vacaciones que incluye este día, o null. */
   vacaciones: PeriodoVacaciones | null
+  /** Incapacidad que incluye este día, o null. (Opcional: un backend sin incapacidades no la manda.) */
+  incapacidad?: PeriodoIncapacidad | null
   /** Permiso de salida del día (el que usó, o el último que se le dio), o null. */
   permisoSalida: PermisoSalida | null
 }
@@ -115,6 +136,7 @@ export interface TotalesCalendario {
   retardos: number
   faltas: number
   vacaciones: number
+  incapacidades?: number
   permisos: number
   minutosExtra: number
 }
@@ -131,6 +153,8 @@ export interface EmpleadoCalendario {
   totales: TotalesCalendario
   /** Periodos de vacaciones que tocan el rango pedido, aunque sean futuros (vacaciones programadas). */
   vacaciones: PeriodoVacaciones[]
+  /** Incapacidades que tocan el rango pedido, aunque sean futuras. */
+  incapacidades?: PeriodoIncapacidad[]
   dias: DiaCalendario[]
 }
 

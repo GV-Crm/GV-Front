@@ -85,7 +85,72 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
           </p>
         )}
 
-        <section className={cn('overflow-hidden rounded-xl border bg-card', ENTRADA)}>
+        {/* En el celular: una tarjeta por semana con sus días en renglones cortos, en vez de la tabla ancha. */}
+        {filas.length > 0 && (
+          <div className="space-y-3 sm:hidden">
+            {semanas
+              .filter((s) => s.filas.length > 0)
+              .map((semana) => {
+                const activa = semana.clave === seleccionada
+                return (
+                  <section
+                    key={semana.clave}
+                    className={cn('overflow-hidden rounded-xl border bg-card', activa && COLOR_SECCION.indicadores.marcado, ENTRADA)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setElegida(semana.clave)}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2 text-left text-xs font-medium',
+                        activa && 'bg-emerald-100/70 dark:bg-emerald-500/15',
+                      )}
+                    >
+                      <span className={cn(activa && COLOR_SECCION.indicadores.texto)}>
+                        Semana {semana.numero} · {rangoCorto(semana)}
+                      </span>
+                      <span className="tabular-nums">
+                        <span className="text-sm font-bold">{formatHorasMinutos(semana.total)}</span>
+                        {semana.extra > 0 && (
+                          <span className="ml-1 text-violet-700 dark:text-violet-300">+{formatHorasMinutos(semana.extra)}</span>
+                        )}
+                      </span>
+                    </button>
+                    <ul className="divide-y">
+                      {semana.filas.map(({ dia, horas }) => (
+                        <li key={dia.fecha} className="flex items-center gap-2 px-3 py-2">
+                          <div className="w-14 shrink-0">
+                            <p className="text-sm font-medium first-letter:uppercase">
+                              {format(fechaDesdeClave(dia.fecha), 'EEE d', { locale: es }).replace('.', '')}
+                            </p>
+                          </div>
+                          <EstadoBadge estado={dia.estado} soloIconoEnMovil />
+                          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
+                            {dia.entrada || dia.salida ? `${hora(dia.entrada)} – ${hora(dia.salida)}` : ''}
+                            {horas?.comida ? ` · comida ${formatDuracion(horas.comida)}` : ''}
+                          </p>
+                          <p className="shrink-0 text-right tabular-nums">
+                            <span className="block text-sm font-semibold">{horas ? formatHorasMinutos(horas.total) : '—'}</span>
+                            {horas?.extra ? (
+                              <span className="block text-[11px] text-violet-700 dark:text-violet-300">+{formatHorasMinutos(horas.extra)} extra</span>
+                            ) : null}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )
+              })}
+            <div className="flex items-center justify-between rounded-xl border bg-card px-3 py-2.5 text-sm">
+              <span className="font-semibold first-letter:uppercase">Total de {nombreMes}</span>
+              <span className="tabular-nums">
+                <span className="font-bold">{formatHorasMinutos(total)}</span>
+                {extra > 0 && <span className="ml-1 text-xs text-violet-700 dark:text-violet-300">+{formatHorasMinutos(extra)}</span>}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <section className={cn('overflow-hidden rounded-xl border bg-card', filas.length > 0 && 'hidden sm:block', ENTRADA)}>
           {filas.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-muted-foreground">Sin días registrados en {nombreMes}.</p>
           ) : (

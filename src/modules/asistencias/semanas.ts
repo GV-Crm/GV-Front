@@ -38,6 +38,7 @@ export const ESTADOS_SEMANA: EstadoDia[] = [
   'falta',
   'justificada',
   'vacaciones',
+  'incapacidad',
 ]
 
 const lunesDe = (fecha: Date) => startOfWeek(fecha, { weekStartsOn: 1 })
