@@ -15,6 +15,11 @@ export function crearArea(nombre: string): Promise<Area> {
   return pedirJson('/api/areas', { method: 'POST', body: { Nombre: nombre } })
 }
 
+/** Cambia el nombre de un área; sus trabajadores pasan al nombre nuevo. Requiere "gestionar Empleado" o "editar Empleado". */
+export function renombrarArea(id: number, nombre: string): Promise<{ id: number; Nombre: string; anterior: string }> {
+  return pedirJson(`/api/areas/${id}`, { method: 'PATCH', body: { Nombre: nombre } })
+}
+
 /** Quita un área que ningún trabajador tiene. Requiere "gestionar Empleado". */
 export function quitarArea(id: number): Promise<unknown> {
   return pedirJson(`/api/areas/${id}`, { method: 'DELETE' })

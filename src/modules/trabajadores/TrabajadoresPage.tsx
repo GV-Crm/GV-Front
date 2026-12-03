@@ -293,6 +293,13 @@ function TrabajadoresPage() {
                 areas={areas}
                 onAgregada={agregarArea}
                 onQuitada={(id) => setCatalogoAreas((lista) => lista.filter((a) => a.id !== id))}
+                onRenombrada={({ id, Nombre, anterior }) => {
+                  const clave = (nombre: string | null) => (nombre ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+                  setCatalogoAreas((lista) =>
+                    lista.map((a) => (a.id === id ? { ...a, Nombre } : a)).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es')),
+                  )
+                  setEmpleados((lista) => lista.map((e) => (clave(e.Area) === clave(anterior) ? { ...e, Area: Nombre } : e)))
+                }}
               />
             )}
             <SiPuede accion="gestionar" recurso="Empleado">
