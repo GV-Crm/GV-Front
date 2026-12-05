@@ -5,7 +5,9 @@ import { CalendarClockIcon, CheckIcon, CopyIcon, Loader2Icon, RotateCcwIcon, Tra
 import { getHorario, guardarHorario, quitarHorario, type HorarioEmpleado } from './api'
 import { fechaDesdeClave } from './formatHora'
 import type { HorarioDia } from './types'
+import { cn } from 'cn'
 import { usePuede } from '@/auth/permisos'
+import Ayuda from '@/components/Ayuda'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -60,11 +62,11 @@ const fechaLarga = (clave: string) => format(fechaDesdeClave(clave), "d 'de' MMM
 /** Los 7 días en una lista de lunes a domingo (solo lectura). */
 function TablaHorario({ dias }: { dias: HorarioDia[] }) {
   return (
-    <ul className="divide-y rounded-lg border bg-card text-sm">
+    <ul className="divide-y rounded-lg border bg-card text-[0.8125rem]">
       {ORDEN.map((i) => {
         const dia = dias[i]
         return (
-          <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
+          <li key={i} className="flex h-9 items-center justify-between gap-3 px-3">
             <span className="font-medium">{NOMBRE[i]}</span>
             {dia ? (
               <span className="tabular-nums">
@@ -103,22 +105,23 @@ function EditorDias({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={copiarLunes}>
+      <div className="flex items-center gap-1">
+        <h3 className="mr-auto text-[0.8125rem] font-semibold">Semana</h3>
+        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" disabled={disabled} onClick={copiarLunes} title="Copia el horario del lunes a martes, miércoles, jueves y viernes">
           <CopyIcon data-icon="inline-start" />
-          Copiar lunes a martes–viernes
+          Lunes a Lun–Vie
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onCambio(aForm(general))}>
+        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" disabled={disabled} onClick={() => onCambio(aForm(general))}>
           <RotateCcwIcon data-icon="inline-start" />
-          Usar horario general
+          Horario general
         </Button>
       </div>
       <ul className="divide-y rounded-lg border bg-card">
         {ORDEN.map((i) => {
           const dia = dias[i]
           return (
-            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
-              <label className="flex items-center gap-2 text-sm font-medium">
+            <li key={i} className={cn('grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-1 sm:grid-cols-[8rem_minmax(0,1fr)]', !dia.trabaja && 'bg-muted/30')}>
+              <label className={cn('flex items-center gap-2 text-[0.8125rem] font-medium', !dia.trabaja && 'text-muted-foreground')}>
                 <input
                   type="checkbox"
                   className="size-4 accent-primary"
@@ -129,7 +132,7 @@ function EditorDias({
                 {NOMBRE[i]}
               </label>
               {dia.trabaja ? (
-                <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
+                <div className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:justify-end">
                   <Input
                     type="time"
                     aria-label={`Entrada del ${NOMBRE[i].toLowerCase()}`}
@@ -137,7 +140,7 @@ function EditorDias({
                     disabled={disabled}
                     required
                     onChange={(e) => cambiar(i, { entrada: e.target.value })}
-                    className="min-w-0 tabular-nums"
+                    className="h-7 min-w-0 px-2 text-[0.8125rem] tabular-nums sm:w-32"
                   />
                   <span className="text-xs text-muted-foreground">a</span>
                   <Input
@@ -147,11 +150,11 @@ function EditorDias({
                     disabled={disabled}
                     required
                     onChange={(e) => cambiar(i, { salida: e.target.value })}
-                    className="min-w-0 tabular-nums"
+                    className="h-7 min-w-0 px-2 text-[0.8125rem] tabular-nums sm:w-32"
                   />
                 </div>
               ) : (
-                <span className="text-sm text-muted-foreground">Descanso</span>
+                <span className="text-[0.8125rem] text-muted-foreground sm:text-right">Descanso</span>
               )}
             </li>
           )
@@ -176,7 +179,8 @@ type Props = {
 /**
  * Horario de entrada y salida de un trabajador: lo muestra y, con el permiso "editar Horario", lo cambia.
  * Cada cambio aplica desde una fecha: los días anteriores se siguen calificando con el horario que tenían.
- * Las tolerancias se cuentan desde su hora: retardo 15 min, falta 30 min y tiempo extra 10 min después de su salida.
+ * Todo se cuenta desde su hora: puede entrar desde 1 h antes, retardo a los 15 min, falta a los 30 min, y el tiempo
+ * extra corre desde su hora de salida (si checa para abrirlo y para cerrarlo).
  */
 function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = 'chip', onCambio }: Props) {
   const puedeEditar = usePuede('editar', 'Horario')
@@ -256,7 +260,7 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
 
   const disparador =
     variante === 'icono' ? (
-      <Button variant="outline" size="icon" aria-label={`Horario de ${nombre}`} title="Horario" />
+      <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Horario de ${nombre}`} title="Horario" />
     ) : (
       <button
         type="button"
@@ -276,13 +280,16 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
         <form onSubmit={guardar} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>Horario de {nombre}</DialogTitle>
-            <DialogDescription>
-              Retardo después de 15 min de su hora de entrada, falta después de 30 min y tiempo extra 10 min después de su hora
-              de salida.
+            <DialogDescription className="flex items-center gap-1">
+              Retardo a los 15 min de su entrada, falta a los 30.
+              <Ayuda etiqueta="Cómo se califica">
+                Puede entrar desde 1 h antes de su hora. Retardo después de 15 min de su hora de entrada y falta después de 30 min.
+                El tiempo extra se cuenta desde su hora de salida, si checa para abrirlo (3.ª checada) y para cerrarlo (4.ª).
+              </Ayuda>
             </DialogDescription>
           </DialogHeader>
 
-          <DialogBody className="flex flex-col gap-4">
+          <DialogBody className="flex flex-col gap-5">
             {cargando || !datos ? (
               error ? null : (
                 <div className="space-y-2">
@@ -293,27 +300,30 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
               )
             ) : puedeEditar ? (
               <>
-                <EditorDias dias={dias} onCambio={setDias} general={datos.general} disabled={guardando} />
-                <p className="text-xs text-muted-foreground">
-                  {resumenHorario(semanaForm)} · {horasSemana(semanaForm)} a la semana
-                </p>
-                <label className="flex flex-col gap-1 text-sm font-medium">
-                  Aplica desde
-                  <Input
-                    type="date"
-                    required
-                    value={desde}
-                    min={ingreso ?? undefined}
-                    disabled={guardando}
-                    onChange={(e) => setDesde(e.target.value)}
-                    className="w-fit"
-                  />
-                  <span className="text-xs font-normal text-muted-foreground">
+                <div className="space-y-1.5">
+                  <EditorDias dias={dias} onCambio={setDias} general={datos.general} disabled={guardando} />
+                  <p className="text-xs text-muted-foreground tabular-nums">{horasSemana(semanaForm)} a la semana</p>
+                </div>
+                {/* Desde cuándo aplica: en una fila, con la consecuencia justo debajo. */}
+                <div className="flex flex-col gap-1.5 border-t pt-4">
+                  <label className="flex items-center justify-between gap-3 text-[0.8125rem] font-semibold">
+                    Aplica desde
+                    <Input
+                      type="date"
+                      required
+                      value={desde}
+                      min={ingreso ?? undefined}
+                      disabled={guardando}
+                      onChange={(e) => setDesde(e.target.value)}
+                      className="w-40 font-normal"
+                    />
+                  </label>
+                  <p className={cn('text-xs', retroactivo ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
                     {retroactivo
-                      ? 'Fecha pasada: los días desde esa fecha se vuelven a calificar con este horario (retardos, faltas y tiempo extra).'
-                      : 'Los días anteriores se siguen calificando con el horario que tenían.'}
-                  </span>
-                </label>
+                      ? 'Fecha pasada: los días desde esa fecha se vuelven a calificar con este horario.'
+                      : 'Los días anteriores conservan el horario que tenían.'}
+                  </p>
+                </div>
               </>
             ) : (
               <>
@@ -323,23 +333,23 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
             )}
 
             {datos && versiones.length > 0 && (
-              <section className="space-y-2">
-                <h3 className="text-sm font-semibold">Historial de horarios</h3>
-                <ul className="divide-y rounded-lg border text-sm">
+              <section className="space-y-2 border-t pt-4">
+                <h3 className="text-[0.8125rem] font-semibold">Historial</h3>
+                <ul className="divide-y rounded-lg border text-[0.8125rem]">
                   {versiones.map((v) => {
                     const programado = v.vigenteDesde > hoy
                     return (
-                      <li key={v.vigenteDesde} className="flex items-start gap-2 px-3 py-2">
+                      <li key={v.vigenteDesde} className="group flex items-center gap-2 px-3 py-2">
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-2 font-medium">
                             Desde el {fechaLarga(v.vigenteDesde)}
                             {v.vigenteDesde === vigente && (
-                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary">
                                 Vigente
                               </span>
                             )}
                             {programado && (
-                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
                                 Programado
                               </span>
                             )}
@@ -351,6 +361,7 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
                             type="button"
                             variant="ghost"
                             size="icon-sm"
+                            className="text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                             aria-label={`Quitar el horario desde el ${fechaLarga(v.vigenteDesde)}`}
                             title="Quitar este horario"
                             disabled={guardando}
@@ -367,7 +378,7 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
             )}
 
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-[0.8125rem] text-destructive">
                 {error}
               </p>
             )}

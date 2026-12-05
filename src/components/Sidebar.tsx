@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from 'cn'
 import { SECCIONES, useModulosPermitidos } from '@/modulos'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
 import MarcaGV from '@/components/MarcaGV'
 import UsuarioMenu from '@/components/UsuarioMenu'
 import {
@@ -16,7 +15,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-  SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar'
 
@@ -27,45 +25,41 @@ function Sidebar() {
 
   return (
     <SidebarRoot collapsible="offcanvas">
-      {/* Arriba: quién eres. Al tocarlo se ve tu rol, tus permisos y "Cerrar sesión". */}
-      <SidebarHeader className="p-3">
+      {/* Arriba: quién eres (como el selector de espacio de trabajo de Linear). */}
+      <SidebarHeader className="px-2 pt-2 pb-1">
         <UsuarioMenu />
       </SidebarHeader>
 
-      <SidebarSeparator className="mx-0" />
-
-      <SidebarContent className="gap-0">
+      <SidebarContent className="gap-0 px-1">
         {/* Un grupo por sección; las que no tienen módulos permitidos no se muestran. */}
         {SECCIONES.map((seccion) => {
           const deLaSeccion = modulos.filter((m) => m.seccion === seccion)
           if (deLaSeccion.length === 0) return null
           return (
-            <SidebarGroup key={seccion}>
-              <SidebarGroupLabel>{seccion}</SidebarGroupLabel>
+            <SidebarGroup key={seccion} className="py-1.5">
+              <SidebarGroupLabel className="h-7 px-2 text-xs font-medium text-muted-foreground">{seccion}</SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu className="gap-1">
+                <SidebarMenu className="gap-px">
                   {deLaSeccion.map((modulo) => {
                     const activo = pathname.startsWith(modulo.ruta)
                     return (
                       <SidebarMenuItem key={modulo.ruta}>
                         <SidebarMenuButton
-                          size="lg"
                           isActive={activo}
                           tooltip={modulo.nombre}
-                          className="gap-3 transition-all duration-200 hover:translate-x-0.5"
+                          className={cn(
+                            'h-8 gap-2.5 rounded-md px-2 text-[0.8125rem] font-medium text-sidebar-foreground',
+                            'hover:bg-sidebar-primary/[0.07] hover:text-sidebar-primary',
+                            // El módulo abierto va relleno con el color de marca, igual que la opción elegida de los selectores.
+                            'data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground data-active:shadow-sm data-active:shadow-sidebar-primary/25',
+                            'data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground',
+                          )}
                           // En móvil el menú es un panel encima del contenido: se cierra al navegar.
                           render={<Link to={modulo.ruta} onClick={() => setOpenMobile(false)} />}
                         >
-                          {/* El menú usa un solo color (el de su sección); el módulo abierto va en tono fuerte. */}
-                          <span
-                            className={cn(
-                              'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
-                              activo ? COLOR_SECCION.menu.fuerte : COLOR_SECCION.menu.suave,
-                            )}
-                          >
-                            <modulo.icono className="size-4" />
-                          </span>
-                          <span className="min-w-0 truncate font-medium">{modulo.nombre}</span>
+                          {/* Íconos grises; el del módulo abierto va en blanco sobre el color de marca. */}
+                          <modulo.icono className={cn('size-4', activo ? 'text-sidebar-primary-foreground' : 'text-muted-foreground group-hover/menu-button:text-sidebar-primary')} />
+                          <span className="min-w-0 truncate">{modulo.nombre}</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     )
@@ -77,8 +71,8 @@ function Sidebar() {
         })}
       </SidebarContent>
 
-      {/* Abajo: el nombre del sistema, pegado a la izquierda como los módulos. */}
-      <SidebarFooter className="px-3 py-4">
+      {/* Abajo: el nombre del sistema. */}
+      <SidebarFooter className="px-3 py-3">
         <MarcaGV onClick={() => setOpenMobile(false)} />
       </SidebarFooter>
 

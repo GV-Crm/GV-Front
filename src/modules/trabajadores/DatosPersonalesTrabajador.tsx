@@ -5,12 +5,10 @@ import { CheckIcon, IdCardIcon, Loader2Icon } from 'lucide-react'
 import { getDatosPersonales, guardarDatosPersonales, type DatosPersonalesGuardados } from './api'
 import CamposDatosPersonales from './CamposDatosPersonales'
 import { aDatos, aFormulario, FORM_VACIO, type FormDatosPersonales } from './datosPersonales'
-import PinChecador from './PinChecador'
 import { cn } from 'cn'
 import { EstatusBadge } from '@/modules/asistencias/componentes'
 import type { Empleado } from '@/modules/asistencias/types'
 import Avatar from '@/components/Avatar'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -73,40 +71,36 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
   return (
     <Dialog open={abierto} onOpenChange={cambiarAbierto}>
       <DialogTrigger
-        render={<Button variant="outline" size="icon" aria-label={`Información personal de ${empleado.Nombre}`} title="Información personal" />}
+        render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Información personal de ${empleado.Nombre}`} title="Información personal" />}
       >
         <IdCardIcon />
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-3xl">
         <form onSubmit={guardar} className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader>
-            <DialogTitle>Información personal</DialogTitle>
-            <DialogDescription>CURP, RFC, NSS, contacto, domicilio y contactos de emergencia.</DialogDescription>
+          {/* Encabezado: a quién se le capturan los datos, con su ID del checador a la vista. */}
+          <DialogHeader className="flex-row items-center gap-3">
+            <Avatar
+              nombre={empleado.Nombre}
+              foto={empleado.Foto}
+              className={cn('size-10 text-sm', !empleado.Activo && 'grayscale')}
+            />
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="flex items-center gap-2">
+                <span className="truncate">{empleado.Nombre}</span>
+                {!empleado.Activo && <EstatusBadge activo={false} />}
+              </DialogTitle>
+              <DialogDescription className="truncate">
+                Información personal · {empleado.Area?.trim() || 'Sin área'} · ID {empleado.PinChecador} en el checador
+              </DialogDescription>
+            </div>
           </DialogHeader>
 
           <DialogBody className="flex flex-col gap-4">
-            {/* Ficha del trabajador: foto grande para reconocerlo de un vistazo, y su ID del checador. */}
-            <div className="flex flex-col gap-4 rounded-xl border bg-muted/30 p-4 md:flex-row md:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-4">
-                <Avatar
-                  nombre={empleado.Nombre}
-                  foto={empleado.Foto}
-                  className={cn('size-20 text-2xl', COLOR_SECCION.personas.suave, !empleado.Activo && 'grayscale')}
-                />
-                <div className="min-w-0 space-y-1">
-                  <p className="text-lg leading-tight font-semibold">{empleado.Nombre}</p>
-                  <p className="truncate text-sm text-muted-foreground">{empleado.Area?.trim() || 'Sin área'}</p>
-                  <EstatusBadge activo={empleado.Activo} />
-                </div>
-              </div>
-              <PinChecador pin={empleado.PinChecador} className="bg-card md:w-80" />
-            </div>
-
             {cargando ? (
-              <div className="grid gap-3 md:grid-cols-2">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} className="h-14 w-full" />
+              <div className="grid gap-4 md:grid-cols-[10rem_1fr_1fr]">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
                 ))}
               </div>
             ) : (
@@ -123,14 +117,14 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
           <DialogFooter className="sm:items-center">
             {guardado?.ActualizadoEn && (
               <p className="text-xs text-muted-foreground sm:mr-auto">
-                Última actualización: {format(new Date(guardado.ActualizadoEn), "d MMM yyyy 'a las' HH:mm", { locale: es })}
+                Actualizado el {format(new Date(guardado.ActualizadoEn), "d MMM yyyy, HH:mm", { locale: es })}
                 {guardado.ActualizadoPor && ` · ${guardado.ActualizadoPor}`}
               </p>
             )}
             <DialogClose render={<Button type="button" variant="ghost" />}>Cancelar</DialogClose>
             <Button type="submit" disabled={guardando || cargando}>
               {guardando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
-              Guardar datos personales
+              Guardar
             </Button>
           </DialogFooter>
         </form>

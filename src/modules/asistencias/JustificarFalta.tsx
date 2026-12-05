@@ -64,7 +64,7 @@ function JustificarFalta({ uuid, dia, onCambio }: { uuid: string; dia: DiaCalend
           placeholder="Ej. Incapacidad médica del IMSS"
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
-          className="w-full resize-none rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="w-full resize-none rounded-md border border-input bg-transparent px-2.5 py-1.5 text-[0.8125rem] font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <span className="text-right text-xs font-normal text-muted-foreground">
           {motivo.length}/{MAX_MOTIVO}

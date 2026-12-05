@@ -4,12 +4,15 @@ import { cn } from 'cn'
 import { cambiarRolDeCuenta, getCuentas, type Cuenta } from './api'
 import { CLASES_SELECT } from './estilos'
 import CambiarContrasena from './CambiarContrasena'
+import EditarCuenta from './EditarCuenta'
 import NuevaCuenta from './NuevaCuenta'
 import { usePuede } from '@/auth/permisos'
+import { useAuth } from '@/auth/auth-context'
 import Avatar from '@/components/Avatar'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 /** Selector del rol de una cuenta: guarda en cuanto se elige otro rol. */
 function SelectorRol({ cuenta, roles, onCambio }: { cuenta: Cuenta; roles: string[]; onCambio: (c: Cuenta) => void }) {
@@ -45,7 +48,7 @@ function SelectorRol({ cuenta, roles, onCambio }: { cuenta: Cuenta; roles: strin
           ))}
         </select>
         {estado === 'guardando' && <Loader2Icon className="size-4 shrink-0 animate-spin text-muted-foreground" />}
-        {estado === 'guardado' && <CheckIcon className="size-4 shrink-0 text-emerald-600" />}
+        {estado === 'guardado' && <CheckIcon className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
@@ -61,6 +64,7 @@ function CuentasLista() {
   const [aviso, setAviso] = useState<string | null>(null)
   const gestionaPermisos = usePuede('gestionar', 'Permiso')
   const cambiaContrasenas = usePuede('cambiar', 'Contrasena')
+  const { perfil, recargarPerfil } = useAuth()
 
   useEffect(() => {
     getCuentas()
@@ -71,11 +75,19 @@ function CuentasLista() {
       .catch((err: Error) => setError(err.message))
   }, [])
 
-  if (error) return <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{error}</p>
-  if (!cuentas) return <Skeleton className="h-64 rounded-xl" />
+  if (error) return <ErrorDeCarga mensaje={error} que="las cuentas" />
+  if (!cuentas) return <Skeleton className="h-64 rounded-lg" />
 
-  const reemplazar = (actualizada: Cuenta) =>
+  const reemplazar = (actualizada: Cuenta) => {
+    const anterior = cuentas.find((c) => c.id === actualizada.id)
     setCuentas((lista) => lista!.map((c) => (c.id === actualizada.id ? actualizada : c)))
+    // Si se le puso un área nueva, ya se puede elegir en las demás cuentas.
+    if (anterior && anterior.Rol !== actualizada.Rol) {
+      setRoles((lista) => (lista.includes(actualizada.Rol) ? lista : [...lista, actualizada.Rol]))
+    }
+    // Tu propio nombre también aparece en el menú: se vuelve a pedir el perfil.
+    if (actualizada.id === perfil?.cuentaId) recargarPerfil()
+  }
 
   return (
     <div className="space-y-3">
@@ -111,7 +123,7 @@ function CuentasLista() {
         </p>
       )}
 
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
         {cuentas.map((cuenta, i) => (
           <li
             key={cuenta.id}
@@ -137,6 +149,10 @@ function CuentasLista() {
               </div>
             ) : (
               <SelectorRol cuenta={cuenta} roles={roles} onCambio={reemplazar} />
+            )}
+
+            {gestionaPermisos && (!cuenta.bloqueado || cuenta.nombreBloqueado === null) && (
+              <EditarCuenta cuenta={cuenta} roles={roles} onGuardada={reemplazar} />
             )}
 
             {cambiaContrasenas && !cuenta.contrasenaBloqueada && <CambiarContrasena cuenta={cuenta} onCambiada={setAviso} />}

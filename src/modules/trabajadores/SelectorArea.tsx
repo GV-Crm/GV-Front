@@ -94,7 +94,7 @@ function SelectorArea({ areas, valor, onCambio, onAreaCreada, disabled }: Props)
         if (e.target.value === NUEVA) setAgregando(true)
         else onCambio(e.target.value)
       }}
-      className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30"
+      className="h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-base font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[0.8125rem] dark:bg-input/30"
     >
       <option value="" disabled>
         Elige un área

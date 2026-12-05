@@ -31,7 +31,7 @@ function LoginPage() {
   return (
     // Fondo con dos manchas de color difuminadas para que no se vea todo blanco.
     <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background p-4">
-      <div aria-hidden className="absolute -top-32 -left-32 size-96 rounded-full bg-blue-300/25 blur-3xl" />
+      <div aria-hidden className="absolute -top-32 -left-32 size-96 rounded-full bg-primary/10 blur-3xl" />
       <div aria-hidden className="absolute -right-32 -bottom-32 size-96 rounded-full bg-slate-300/40 blur-3xl" />
 
       <form

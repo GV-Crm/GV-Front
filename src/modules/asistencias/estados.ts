@@ -26,105 +26,113 @@ type Estilo = {
   texto: string
 }
 
+/*
+ * Solo cinco tonos para todos los estados (en lugar de un color por estado):
+ *   verde  = todo bien · ámbar = algo que revisar · rojo = falta
+ *   índigo = ausencia autorizada (permiso, vacaciones, incapacidad, justificada) · gris = sin actividad
+ * Los estados de un mismo tono se distinguen por su ícono y su nombre. En el calendario solo la falta
+ * lleva fondo de color; los demás días son blancos con su ícono y su punto.
+ */
+const TONOS = {
+  verde: {
+    celda: 'bg-card border-border',
+    badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+    punto: 'bg-emerald-500',
+    texto: 'text-emerald-700 dark:text-emerald-300',
+  },
+  ambar: {
+    celda: 'bg-amber-50/50 border-amber-200/70 dark:bg-amber-500/5 dark:border-amber-500/25',
+    badge: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
+    punto: 'bg-amber-500',
+    texto: 'text-amber-700 dark:text-amber-300',
+  },
+  rojo: {
+    celda: 'bg-red-50/70 border-red-200/80 dark:bg-red-500/10 dark:border-red-500/30',
+    badge: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/15 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20',
+    punto: 'bg-red-500',
+    texto: 'text-red-700 dark:text-red-300',
+  },
+  indigo: {
+    celda: 'bg-card border-border',
+    badge: 'bg-primary/[0.07] text-primary ring-1 ring-inset ring-primary/15',
+    punto: 'bg-primary/70',
+    texto: 'text-primary',
+  },
+  gris: {
+    celda: 'bg-muted/50 border-border',
+    badge: 'bg-muted text-muted-foreground ring-1 ring-inset ring-border',
+    punto: 'bg-zinc-400',
+    texto: 'text-muted-foreground',
+  },
+}
+
 export const ESTADOS: Record<EstadoDia, Estilo> = {
   asistio: {
     etiqueta: 'Asistió',
     descripcion: 'Registró entrada y salida.',
     icono: CircleCheckIcon,
-    celda: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30',
-    badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
-    punto: 'bg-emerald-600',
-    texto: 'text-emerald-700 dark:text-emerald-300',
+    ...TONOS.verde,
   },
   retardo: {
     etiqueta: 'Retardo',
     descripcion: 'Registró entrada y salida, pero llegó más de 15 min después de su hora de entrada (y menos de 30).',
     icono: AlarmClockIcon,
-    celda: 'bg-yellow-50 border-yellow-200 dark:bg-yellow-500/10 dark:border-yellow-500/30',
-    badge: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-200',
-    punto: 'bg-yellow-500',
-    texto: 'text-yellow-800 dark:text-yellow-300',
+    ...TONOS.ambar,
   },
   permiso: {
     etiqueta: 'Salió con permiso',
     descripcion: 'Salió antes de su hora con permiso: checó dentro de los 10 minutos que se le dieron.',
     icono: DoorOpenIcon,
-    celda: 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30',
-    badge: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-200',
-    punto: 'bg-indigo-600',
-    texto: 'text-indigo-700 dark:text-indigo-300',
+    ...TONOS.indigo,
   },
   sin_salida: {
     etiqueta: 'Falta registrar salida',
     descripcion: 'Registró su entrada, pero no su salida.',
     icono: LogOutIcon,
-    celda: 'bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30',
-    badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
-    punto: 'bg-amber-500',
-    texto: 'text-amber-700 dark:text-amber-300',
+    ...TONOS.ambar,
   },
   sin_entrada: {
     etiqueta: 'Falta registrar entrada',
     descripcion: 'Registró su salida, pero no su entrada.',
     icono: LogInIcon,
-    celda: 'bg-orange-50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/30',
-    badge: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300',
-    punto: 'bg-orange-500',
-    texto: 'text-orange-700 dark:text-orange-300',
+    ...TONOS.ambar,
   },
   falta: {
     etiqueta: 'Falta',
     descripcion: 'Día laboral sin ningún registro, o llegó más de 30 min después de su hora de entrada.',
     icono: CircleXIcon,
-    celda: 'bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-500/30',
-    badge: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
-    punto: 'bg-red-600',
-    texto: 'text-red-700 dark:text-red-300',
+    ...TONOS.rojo,
   },
   justificada: {
     etiqueta: 'Falta justificada',
     descripcion: 'Faltó, pero un administrador lo justificó con un motivo.',
     icono: FileCheckIcon,
-    celda: 'bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30',
-    badge: 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-200',
-    punto: 'bg-blue-800',
-    texto: 'text-blue-800 dark:text-blue-300',
+    ...TONOS.indigo,
   },
   vacaciones: {
     etiqueta: 'Vacaciones',
     descripcion: 'Día laboral dentro de un periodo de vacaciones que pidió: no cuenta como falta.',
     icono: PalmtreeIcon,
-    celda: 'bg-teal-50 border-teal-200 dark:bg-teal-500/10 dark:border-teal-500/30',
-    badge: 'bg-teal-100 text-teal-900 dark:bg-teal-500/20 dark:text-teal-200',
-    punto: 'bg-teal-600',
-    texto: 'text-teal-800 dark:text-teal-300',
+    ...TONOS.indigo,
   },
   incapacidad: {
     etiqueta: 'Incapacidad',
     descripcion: 'Día laboral dentro de una incapacidad registrada: no cuenta como falta.',
     icono: BandageIcon,
-    celda: 'bg-fuchsia-50 border-fuchsia-200 dark:bg-fuchsia-500/10 dark:border-fuchsia-500/30',
-    badge: 'bg-fuchsia-100 text-fuchsia-900 dark:bg-fuchsia-500/20 dark:text-fuchsia-200',
-    punto: 'bg-fuchsia-600',
-    texto: 'text-fuchsia-800 dark:text-fuchsia-300',
+    ...TONOS.indigo,
   },
   pendiente: {
     etiqueta: 'Pendiente',
     descripcion: 'Es hoy, todavía no registra nada y aún no pasan 30 min de su hora de entrada.',
     icono: ClockIcon,
-    celda: 'border-dashed bg-card border-slate-300 dark:border-slate-500/40',
-    badge: 'bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-200',
-    punto: 'bg-slate-500',
-    texto: 'text-slate-600 dark:text-slate-300',
+    ...TONOS.gris,
+    celda: 'border-dashed bg-card border-border',
   },
   descanso: {
     etiqueta: 'Descanso',
     descripcion: 'Día de descanso según su horario, sin registros.',
     icono: MoonIcon,
-    celda: 'bg-slate-50 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/20',
-    badge: 'bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300',
-    punto: 'bg-slate-400',
-    texto: 'text-slate-500 dark:text-slate-400',
+    ...TONOS.gris,
   },
 }
 

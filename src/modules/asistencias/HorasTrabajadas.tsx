@@ -1,7 +1,15 @@
 import { Fragment, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClockIcon, GaugeIcon, TimerIcon, type LucideIcon } from 'lucide-react'
+import {
+  CalendarCheckIcon,
+  CalendarDaysIcon,
+  CalendarRangeIcon,
+  ClockIcon,
+  GaugeIcon,
+  TimerIcon,
+  type LucideIcon,
+} from 'lucide-react'
 import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
 import { fechaDesdeClave, formatDuracion, formatHora, formatHorasMinutos } from './formatHora'
@@ -10,17 +18,28 @@ import { agruparPorSemana, rangoCorto, semanaInicial } from './semanas'
 import type { DiaCalendario } from './types'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
+import MetricasDesplegables from '@/components/MetricasDesplegables'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-function Tarjeta({ titulo, valor, detalle, icono: Icono, posicion }: { titulo: string; valor: string; detalle: string; icono: LucideIcon; posicion: number }) {
+function Tarjeta({
+  titulo,
+  valor,
+  detalle,
+  icono: Icono,
+  posicion,
+}: {
+  titulo: string
+  valor: string
+  detalle: string
+  icono: LucideIcon
+  posicion: number
+}) {
   return (
-    <div style={retrasoEscalonado(posicion)} className={cn('flex items-center gap-3 rounded-xl border bg-card p-3', ENTRADA)} title={detalle}>
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', COLOR_SECCION.indicadores.suave)}>
-        <Icono className="size-5" />
-      </span>
+    <div style={retrasoEscalonado(posicion)} className={cn('flex items-center gap-3 bg-card px-4 py-3', ENTRADA)} title={detalle}>
+      <Icono className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0">
-        <p className="text-xl font-bold tabular-nums">{valor}</p>
+        <p className="text-xl font-semibold tabular-nums">{valor}</p>
         <p className="truncate text-xs text-muted-foreground">{titulo}</p>
       </div>
     </div>
@@ -72,16 +91,52 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
 
       <div className="space-y-4">
         <Titulo icono={CalendarDaysIcon}>Todo {nombreMes}</Titulo>
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tarjeta posicion={0} icono={ClockIcon} titulo={`Horas trabajadas en ${nombreMes}`} valor={formatHorasMinutos(total)} detalle="Jornada + tiempo extra" />
-          <Tarjeta posicion={1} icono={CalendarCheckIcon} titulo="Días con horas" valor={String(trabajados.length)} detalle="Días con entrada y salida" />
-          <Tarjeta posicion={2} icono={GaugeIcon} titulo="Promedio por día" valor={formatHorasMinutos(promedio)} detalle="Total entre los días con horas" />
-          <Tarjeta posicion={3} icono={TimerIcon} titulo="Tiempo extra" valor={formatHorasMinutos(extra)} detalle="Después de su hora de salida" />
-        </section>
+        {/* Una sola caja dividida: el espacio de 1 px entre celdas deja ver el color de la línea. */}
+        <MetricasDesplegables
+          id="horas-mes"
+          titulo="Métricas del mes"
+          resumen={[
+            { valor: formatHorasMinutos(total), etiqueta: 'trabajadas' },
+            { valor: formatHorasMinutos(extra), etiqueta: 'de tiempo extra' },
+            { valor: formatHorasMinutos(promedio), etiqueta: 'por día' },
+          ]}
+        >
+          <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+            <Tarjeta
+              posicion={0}
+              icono={ClockIcon}
+              titulo={`Horas trabajadas en ${nombreMes}`}
+              valor={formatHorasMinutos(total)}
+              detalle="Jornada + tiempo extra"
+            />
+            <Tarjeta
+              posicion={1}
+              icono={CalendarCheckIcon}
+              titulo="Días con horas"
+              valor={String(trabajados.length)}
+              detalle="Días con entrada y salida"
+            />
+            <Tarjeta
+              posicion={2}
+              icono={GaugeIcon}
+              titulo="Promedio por día"
+              valor={formatHorasMinutos(promedio)}
+              detalle="Total entre los días con horas"
+            />
+            <Tarjeta
+              posicion={3}
+              icono={TimerIcon}
+              titulo="Tiempo extra"
+              valor={formatHorasMinutos(extra)}
+              detalle="Después de su hora de salida"
+            />
+          </section>
+        </MetricasDesplegables>
 
         {incompletos > 0 && (
           <p className="text-xs text-muted-foreground">
-            {incompletos === 1 ? '1 día no se cuenta' : `${incompletos} días no se cuentan`}: le falta registrar la entrada o la salida.
+            {incompletos === 1 ? '1 día no se cuenta' : `${incompletos} días no se cuentan`}: le falta registrar la entrada o la
+            salida.
           </p>
         )}
 
@@ -95,7 +150,7 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                 return (
                   <section
                     key={semana.clave}
-                    className={cn('overflow-hidden rounded-xl border bg-card', activa && COLOR_SECCION.indicadores.marcado, ENTRADA)}
+                    className={cn('overflow-hidden rounded-lg border bg-card', activa && 'border-primary/30', ENTRADA)}
                   >
                     <button
                       type="button"
@@ -105,14 +160,12 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                         activa && 'bg-emerald-100/70 dark:bg-emerald-500/15',
                       )}
                     >
-                      <span className={cn(activa && COLOR_SECCION.indicadores.texto)}>
+                      <span className={cn(activa && 'text-primary')}>
                         Semana {semana.numero} · {rangoCorto(semana)}
                       </span>
                       <span className="tabular-nums">
                         <span className="text-sm font-bold">{formatHorasMinutos(semana.total)}</span>
-                        {semana.extra > 0 && (
-                          <span className="ml-1 text-violet-700 dark:text-violet-300">+{formatHorasMinutos(semana.extra)}</span>
-                        )}
+                        {semana.extra > 0 && <span className="ml-1 text-primary">+{formatHorasMinutos(semana.extra)}</span>}
                       </span>
                     </button>
                     <ul className="divide-y">
@@ -120,7 +173,9 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                         <li key={dia.fecha} className="flex items-center gap-2 px-3 py-2">
                           <div className="w-14 shrink-0">
                             <p className="text-sm font-medium first-letter:uppercase">
-                              {format(fechaDesdeClave(dia.fecha), 'EEE d', { locale: es }).replace('.', '')}
+                              {format(fechaDesdeClave(dia.fecha), 'EEE d', {
+                                locale: es,
+                              }).replace('.', '')}
                             </p>
                           </div>
                           <EstadoBadge estado={dia.estado} soloIconoEnMovil />
@@ -131,7 +186,9 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                           <p className="shrink-0 text-right tabular-nums">
                             <span className="block text-sm font-semibold">{horas ? formatHorasMinutos(horas.total) : '—'}</span>
                             {horas?.extra ? (
-                              <span className="block text-[11px] text-violet-700 dark:text-violet-300">+{formatHorasMinutos(horas.extra)} extra</span>
+                              <span className="block text-[0.6875rem] text-primary">
+                                +{formatHorasMinutos(horas.extra)} extra
+                              </span>
                             ) : null}
                           </p>
                         </li>
@@ -140,17 +197,17 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                   </section>
                 )
               })}
-            <div className="flex items-center justify-between rounded-xl border bg-card px-3 py-2.5 text-sm">
+            <div className="flex items-center justify-between rounded-lg border bg-card px-3 py-2.5 text-sm">
               <span className="font-semibold first-letter:uppercase">Total de {nombreMes}</span>
               <span className="tabular-nums">
                 <span className="font-bold">{formatHorasMinutos(total)}</span>
-                {extra > 0 && <span className="ml-1 text-xs text-violet-700 dark:text-violet-300">+{formatHorasMinutos(extra)}</span>}
+                {extra > 0 && <span className="ml-1 text-xs text-primary">+{formatHorasMinutos(extra)}</span>}
               </span>
             </div>
           </div>
         )}
 
-        <section className={cn('overflow-hidden rounded-xl border bg-card', filas.length > 0 && 'hidden sm:block', ENTRADA)}>
+        <section className={cn('overflow-hidden rounded-lg border bg-card', filas.length > 0 && 'hidden sm:block', ENTRADA)}>
           {filas.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-muted-foreground">Sin días registrados en {nombreMes}.</p>
           ) : (
@@ -168,49 +225,71 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {semanas.filter((s) => s.filas.length > 0).map((semana) => {
-                  const activa = semana.clave === seleccionada
-                  return (
-                    <Fragment key={semana.clave}>
-                      {semana.filas.map(({ dia, horas }) => (
-                        <TableRow key={dia.fecha} className={cn(activa && 'bg-emerald-50/50 dark:bg-emerald-500/5')}>
-                          <TableCell className="font-medium whitespace-nowrap first-letter:uppercase">
-                            {format(fechaDesdeClave(dia.fecha), 'EEE d', { locale: es })}
+                {semanas
+                  .filter((s) => s.filas.length > 0)
+                  .map((semana) => {
+                    const activa = semana.clave === seleccionada
+                    return (
+                      <Fragment key={semana.clave}>
+                        {semana.filas.map(({ dia, horas }) => (
+                          <TableRow key={dia.fecha} className={cn(activa && 'bg-primary/[0.03]')}>
+                            <TableCell className="font-medium whitespace-nowrap first-letter:uppercase">
+                              {format(fechaDesdeClave(dia.fecha), 'EEE d', {
+                                locale: es,
+                              })}
+                            </TableCell>
+                            <TableCell>
+                              <EstadoBadge estado={dia.estado} soloIconoEnMovil />
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">{hora(dia.entrada)}</TableCell>
+                            <TableCell className="text-right text-muted-foreground tabular-nums">
+                              {horas?.comida ? formatDuracion(horas.comida) : '—'}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">{hora(dia.salida)}</TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {horas ? formatHorasMinutos(horas.jornada) : '—'}
+                            </TableCell>
+                            <TableCell
+                              className={cn('text-right tabular-nums', horas?.extra ? 'text-primary' : 'text-muted-foreground')}
+                            >
+                              {horas?.extra
+                                ? `+${formatHorasMinutos(horas.extra)}`
+                                : dia.extra && !dia.extra.fin
+                                  ? 'Sin cerrar'
+                                  : '—'}
+                              {/* A qué hora checó para abrir y cerrar el tiempo extra. */}
+                              {dia.extra && (
+                                <span className="block text-[0.6875rem] whitespace-nowrap text-muted-foreground">
+                                  {hora(dia.extra.inicio)}–{dia.extra.fin ? hora(dia.extra.fin) : '¿?'}
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right font-semibold tabular-nums">
+                              {horas ? formatHorasMinutos(horas.total) : '—'}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        {/* Subtotal de la semana: al hacer clic se ve arriba, en la vista semanal. */}
+                        <TableRow
+                          onClick={() => setElegida(semana.clave)}
+                          title="Ver esta semana arriba"
+                          className={cn(
+                            'cursor-pointer border-b-2 bg-muted/40 text-xs font-medium',
+                            activa && 'bg-emerald-100/70 dark:bg-emerald-500/15',
+                          )}
+                        >
+                          <TableCell colSpan={5} className={cn(activa && 'text-primary')}>
+                            Semana {semana.numero} · {rangoCorto(semana)}
                           </TableCell>
-                          <TableCell>
-                            <EstadoBadge estado={dia.estado} soloIconoEnMovil />
+                          <TableCell className="text-right tabular-nums">{formatHorasMinutos(semana.jornada)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {semana.extra ? `+${formatHorasMinutos(semana.extra)}` : '—'}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums">{hora(dia.entrada)}</TableCell>
-                          <TableCell className="text-right text-muted-foreground tabular-nums">
-                            {horas?.comida ? formatDuracion(horas.comida) : '—'}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">{hora(dia.salida)}</TableCell>
-                          <TableCell className="text-right tabular-nums">{horas ? formatHorasMinutos(horas.jornada) : '—'}</TableCell>
-                          <TableCell className={cn('text-right tabular-nums', horas?.extra ? 'text-violet-700 dark:text-violet-300' : 'text-muted-foreground')}>
-                            {horas?.extra ? `+${formatHorasMinutos(horas.extra)}` : '—'}
-                          </TableCell>
-                          <TableCell className="text-right font-semibold tabular-nums">{horas ? formatHorasMinutos(horas.total) : '—'}</TableCell>
+                          <TableCell className="text-right font-bold tabular-nums">{formatHorasMinutos(semana.total)}</TableCell>
                         </TableRow>
-                      ))}
-                      {/* Subtotal de la semana: al hacer clic se ve arriba, en la vista semanal. */}
-                      <TableRow
-                        onClick={() => setElegida(semana.clave)}
-                        title="Ver esta semana arriba"
-                        className={cn(
-                          'cursor-pointer border-b-2 bg-muted/40 text-xs font-medium',
-                          activa && 'bg-emerald-100/70 dark:bg-emerald-500/15',
-                        )}
-                      >
-                        <TableCell colSpan={5} className={cn(activa && COLOR_SECCION.indicadores.texto)}>
-                          Semana {semana.numero} · {rangoCorto(semana)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{formatHorasMinutos(semana.jornada)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{semana.extra ? `+${formatHorasMinutos(semana.extra)}` : '—'}</TableCell>
-                        <TableCell className="text-right font-bold tabular-nums">{formatHorasMinutos(semana.total)}</TableCell>
-                      </TableRow>
-                    </Fragment>
-                  )
-                })}
+                      </Fragment>
+                    )
+                  })}
               </TableBody>
               <TableFooter>
                 <TableRow>

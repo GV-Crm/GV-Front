@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarRangeIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { ESTADOS } from './estados'
 import { formatHorasMinutos } from './formatHora'
@@ -22,7 +22,7 @@ function GraficaDias({ semana }: { semana: Semana }) {
         const estilo = fila ? ESTADOS[fila.dia.estado] : null
         return (
           <div key={clave} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5">
-            <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+            <span className="text-[0.6875rem] font-medium tabular-nums text-muted-foreground">
               {horas ? formatHorasMinutos(horas.total) : '—'}
             </span>
             <div
@@ -34,12 +34,12 @@ function GraficaDias({ semana }: { semana: Semana }) {
               }
             >
               {horas && horas.extra > 0 && (
-                <div className="w-full bg-violet-500" style={{ height: `${(horas.extra / maximo) * 100}%` }} />
+                <div className="w-full bg-primary" style={{ height: `${(horas.extra / maximo) * 100}%` }} />
               )}
               {horas && <div className="w-full bg-emerald-600" style={{ height: `${(horas.jornada / maximo) * 100}%` }} />}
             </div>
             <span className="flex items-center gap-1 text-xs capitalize">
-              {estilo && <span className={cn('size-1.5 rounded-full', estilo.punto)} title={estilo.etiqueta} />}
+              {estilo && <estilo.icono className={cn('size-3 shrink-0', estilo.texto)} aria-label={estilo.etiqueta} />}
               {format(fecha, 'EEE d', { locale: es }).replace('.', '')}
             </span>
           </div>
@@ -82,17 +82,14 @@ function ResumenSemanal({
     <section className="space-y-3">
       <div
         style={retrasoEscalonado(0)}
-        className={cn('rounded-xl border-2 bg-card p-4 shadow-sm sm:p-5', COLOR_SECCION.indicadores.marcado, ENTRADA)}
+        className={cn('rounded-lg border bg-card p-4', ENTRADA)}
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className={cn('flex size-9 items-center justify-center rounded-lg', COLOR_SECCION.indicadores.fuerte)}>
-            <CalendarRangeIcon className="size-5" />
-          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               Semana {semana.numero}
               {esSemanaActual(semana) && (
-                <span className={cn('ml-2 rounded-full px-2 py-0.5 normal-case', COLOR_SECCION.indicadores.fuerte)}>Esta semana</span>
+                <span className={cn('ml-2 rounded-full px-2 py-0.5 normal-case', COLOR_SECCION.menu.suave)}>Esta semana</span>
               )}
             </p>
             <h3 className="text-base font-semibold sm:text-lg">Del {rangoSemana(semana)}</h3>
@@ -124,7 +121,7 @@ function ResumenSemanal({
         <div className="grid gap-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-8">
           <div className="space-y-4">
             <div>
-              <p className={cn('text-5xl font-bold tracking-tight tabular-nums', COLOR_SECCION.indicadores.texto)}>
+              <p className={cn('text-4xl font-semibold tracking-tight tabular-nums')}>
                 {formatHorasMinutos(semana.total)}
               </p>
               <p className="text-sm text-muted-foreground">horas trabajadas en la semana</p>
@@ -134,7 +131,7 @@ function ResumenSemanal({
               <Dato
                 titulo="Extra"
                 valor={semana.extra ? `+${formatHorasMinutos(semana.extra)}` : '—'}
-                className={semana.extra ? 'text-violet-700 dark:text-violet-300' : 'text-muted-foreground'}
+                className={semana.extra ? 'text-primary' : 'text-muted-foreground'}
               />
               <Dato titulo="Por día" valor={formatHorasMinutos(promedio)} />
             </div>
@@ -164,7 +161,7 @@ function ResumenSemanal({
                 <span className="size-2.5 rounded-sm bg-emerald-600" /> Jornada
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-violet-500" /> Tiempo extra
+                <span className="size-2.5 rounded-sm bg-primary" /> Tiempo extra
               </span>
             </p>
           </div>
@@ -201,7 +198,7 @@ function ResumenSemanal({
               <span className="text-base font-semibold tabular-nums">
                 {s.diasConHoras ? formatHorasMinutos(s.total) : '—'}
                 {s.extra > 0 && (
-                  <span className="ml-1 text-xs font-medium text-violet-700 dark:text-violet-300">+{formatHorasMinutos(s.extra)}</span>
+                  <span className="ml-1 text-xs font-medium text-primary">+{formatHorasMinutos(s.extra)}</span>
                 )}
               </span>
               <span className="h-1 overflow-hidden rounded-full bg-muted">

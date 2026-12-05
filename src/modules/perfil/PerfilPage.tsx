@@ -69,7 +69,7 @@ function SeccionFoto() {
   }
 
   return (
-    <section aria-label="Foto de perfil" className="flex flex-col items-center gap-4 rounded-xl border bg-card p-6 text-center">
+    <section aria-label="Foto de perfil" className="flex flex-col items-center gap-4 rounded-lg border bg-card p-6 text-center">
       <button
         type="button"
         onClick={() => entrada.current?.click()}
@@ -89,7 +89,7 @@ function SeccionFoto() {
           <CameraIcon className="size-7" />
         </span>
         {trabajando && (
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/60">
+          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-background/60">
             <Loader2Icon className="size-7 animate-spin text-primary" />
           </span>
         )}
@@ -149,7 +149,7 @@ function SeccionDatos() {
   }
 
   return (
-    <section aria-label="Datos de la cuenta" className="flex flex-col gap-5 rounded-xl border bg-card p-6">
+    <section aria-label="Datos de la cuenta" className="flex flex-col gap-5 rounded-lg border bg-card p-6">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <UserRoundIcon className={cn('size-4', COLOR_SECCION.personas.texto)} />
         Datos de la cuenta
@@ -177,7 +177,7 @@ function SeccionDatos() {
           {aviso && (
             <span
               role={aviso.tipo === 'error' ? 'alert' : 'status'}
-              className={cn('text-sm', aviso.tipo === 'ok' ? 'text-emerald-700' : 'text-destructive', ENTRADA)}
+              className={cn('text-sm', aviso.tipo === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive', ENTRADA)}
             >
               {aviso.texto}
             </span>
@@ -215,26 +215,24 @@ function SeccionPermisos() {
   const permitidos = PERMISOS.filter((p) => ability.can(p.accion, p.recurso))
 
   return (
-    <section aria-label="Lo que puedes hacer" className="flex flex-col gap-4 rounded-xl border bg-card p-6 lg:col-span-2">
-      <h2 className="flex items-center gap-2 text-base font-semibold">
-        <KeyRoundIcon className={cn('size-4', COLOR_SECCION.control.texto)} />
+    <section aria-label="Lo que puedes hacer" className="flex flex-col gap-3 rounded-lg border bg-card p-5 lg:col-span-2">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <KeyRoundIcon className="size-4 text-muted-foreground" />
         Lo que puedes hacer
       </h2>
-      {esAdmin && (
-        <p className={cn('flex items-center gap-2 text-sm font-medium', COLOR_SECCION.control.texto)}>
-          <SparklesIcon className="size-4" />
+      {esAdmin ? (
+        // Un administrador puede todo: listar cada permiso solo agrega ruido.
+        <p className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <SparklesIcon className="size-3.5 text-primary" />
           Acceso total al sistema
         </p>
-      )}
-      {permitidos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Tu rol todavía no tiene permisos. Pide a un administrador que te los dé.</p>
+      ) : permitidos.length === 0 ? (
+        <p className="text-[0.8125rem] text-muted-foreground">Tu rol todavía no tiene permisos. Pide a un administrador que te los dé.</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {permitidos.map((p) => (
-            <li key={`${p.accion}:${p.recurso}`} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
-              <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', COLOR_SECCION.control.suave)}>
-                <p.icono className="size-4" />
-              </span>
+            <li key={`${p.accion}:${p.recurso}`} className="flex items-center gap-2 text-[0.8125rem]">
+              <p.icono className="size-3.5 shrink-0 text-muted-foreground" />
               {p.texto}
             </li>
           ))}

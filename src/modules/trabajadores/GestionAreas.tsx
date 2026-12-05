@@ -4,7 +4,6 @@ import { cn } from 'cn'
 import { crearArea, quitarArea, renombrarArea, type Area } from './api'
 import { usePuede } from '@/auth/permisos'
 import { ENTRADA } from '@/lib/animaciones'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -53,11 +52,8 @@ function FilaArea({ area, onQuitada, onRenombrada }: { area: Area; onQuitada: (i
   }
 
   return (
-    <li className={cn('px-3 py-2.5', ENTRADA)}>
-      <div className="flex items-center gap-3">
-        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', COLOR_SECCION.personas.suave)}>
-          <Building2Icon className="size-4" />
-        </span>
+    <li className={cn('group px-3 py-2', ENTRADA)}>
+      <div className="flex min-h-8 items-center gap-2">
         {editando ? (
           <form onSubmit={guardar} className="flex min-w-0 flex-1 items-center gap-1">
             <Input
@@ -78,21 +74,23 @@ function FilaArea({ area, onQuitada, onRenombrada }: { area: Area; onQuitada: (i
           </form>
         ) : (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{area.Nombre}</p>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <UsersIcon className="size-3" />
-              {area.trabajadores === 0 ? 'Sin trabajadores' : `${area.trabajadores} ${area.trabajadores === 1 ? 'trabajador' : 'trabajadores'}`}
-            </p>
+            <p className="truncate text-[0.8125rem] font-medium">{area.Nombre}</p>
           </div>
         )}
         {!editando && (
-          <Button variant="ghost" size="icon-sm" aria-label={`Cambiar el nombre de ${area.Nombre}`} title="Cambiar nombre" onClick={empezar}>
+          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums" title="Trabajadores en esta área">
+            <UsersIcon className="size-3" />
+            {area.trabajadores}
+          </span>
+        )}
+        {!editando && (
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label={`Cambiar el nombre de ${area.Nombre}`} title="Cambiar nombre" onClick={empezar}>
             <PencilIcon />
           </Button>
         )}
         {/* Solo se puede quitar un área vacía; el backend lo vuelve a revisar (incluye trabajadores de baja). */}
         {!editando && puedeQuitar && area.trabajadores === 0 && (
-          <Button variant="ghost" size="icon-sm" aria-label={`Quitar ${area.Nombre}`} title="Quitar área" disabled={quitando} onClick={quitar}>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100" aria-label={`Quitar ${area.Nombre}`} title="Quitar área" disabled={quitando} onClick={quitar}>
             {quitando ? <Loader2Icon className="animate-spin" /> : <Trash2Icon />}
           </Button>
         )}
@@ -132,26 +130,26 @@ function GestionAreas({ areas, onAgregada, onQuitada, onRenombrada }: Props) {
 
   return (
     <Sheet>
-      <SheetTrigger render={<Button size="lg" variant="outline" />}>
+      <SheetTrigger render={<Button size="sm" variant="ghost" className="text-muted-foreground" />}>
         <Building2Icon data-icon="inline-start" />
         Áreas
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Áreas de la empresa</SheetTitle>
-          <SheetDescription>Las áreas que se pueden asignar a los trabajadores. Si cambias el nombre de una, sus trabajadores pasan al nombre nuevo.</SheetDescription>
+          <SheetDescription>Al renombrar una, sus trabajadores pasan al nombre nuevo.</SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
           <form onSubmit={agregar} className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="nueva-area">
+            <label className="sr-only" htmlFor="nueva-area">
               Agregar área
             </label>
             <div className="flex gap-2">
               <Input
                 id="nueva-area"
                 maxLength={60}
-                placeholder="Ej. Ventas, Almacén, Producción"
+                placeholder="Nueva área (ej. Ventas)"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
               />
@@ -160,21 +158,21 @@ function GestionAreas({ areas, onAgregada, onQuitada, onRenombrada }: Props) {
                 Agregar
               </Button>
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-[0.8125rem] text-destructive">{error}</p>}
           </form>
 
           {areas.length === 0 ? (
-            <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
               Todavía no hay áreas. Agrega la primera.
             </p>
           ) : (
-            <ul className="divide-y rounded-xl border bg-card">
+            <ul className="divide-y rounded-lg border bg-card">
               {areas.map((a) => (
                 <FilaArea key={a.id} area={a} onQuitada={onQuitada} onRenombrada={onRenombrada} />
               ))}
             </ul>
           )}
-          <p className="text-xs text-muted-foreground">Solo se pueden quitar las áreas que ningún trabajador tiene.</p>
+          <p className="text-xs text-muted-foreground">Solo se pueden quitar las áreas sin trabajadores.</p>
         </div>
       </SheetContent>
     </Sheet>

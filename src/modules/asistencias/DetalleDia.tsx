@@ -10,6 +10,7 @@ import {
   MousePointerClickIcon,
   PalmtreeIcon,
   BandageIcon,
+  ScanFaceIcon,
   TimerIcon,
   UtensilsIcon,
   type LucideIcon,
@@ -26,7 +27,7 @@ type Paso = { titulo: string; hora: string | null; icono: LucideIcon; obligatori
 /** Etiqueta para una hora que se registró a mano (falló el checador). */
 function EtiquetaManual() {
   return (
-    <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-foreground dark:bg-muted/400/20">
       a mano
     </span>
   )
@@ -58,7 +59,7 @@ function LineaDeTiempo({ pasos }: { pasos: Paso[] }) {
                   <span className="font-semibold tabular-nums">{formatHora(paso.hora)}</span>
                 </span>
               ) : (
-                <span className={cn('text-sm', faltante ? 'font-medium text-amber-600' : 'text-muted-foreground')}>
+                <span className={cn('text-sm', faltante ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
                   {faltante ? 'Sin registrar' : '—'}
                 </span>
               )}
@@ -85,8 +86,8 @@ type Props = {
 
 function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapacidad; programada: boolean }) {
   return (
-    <div className="space-y-1 rounded-lg border border-fuchsia-200 bg-fuchsia-50 px-3 py-2 text-sm dark:border-fuchsia-500/30 dark:bg-fuchsia-500/10">
-      <p className="flex items-center gap-2 text-xs font-semibold text-fuchsia-800 dark:text-fuchsia-300">
+    <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
+      <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <BandageIcon className="size-4" />
         {programada ? 'Incapacidad programada' : 'Con incapacidad'}
       </p>
@@ -101,8 +102,8 @@ function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapac
 
 function PeriodoDeVacaciones({ periodo, programada }: { periodo: PeriodoVacaciones; programada: boolean }) {
   return (
-    <div className="space-y-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm dark:border-teal-500/30 dark:bg-teal-500/10">
-      <p className="flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300">
+    <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
+      <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <PalmtreeIcon className="size-4" />
         {programada ? 'Vacaciones programadas' : 'De vacaciones'}
       </p>
@@ -164,8 +165,8 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       {periodoVacaciones && <PeriodoDeVacaciones periodo={periodoVacaciones} programada={!dia} />}
 
       {justificacion && (
-        <div className="space-y-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm dark:border-blue-500/30 dark:bg-blue-500/10">
-          <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">Motivo de la justificación</p>
+        <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
+          <p className="text-xs font-semibold text-foreground">Motivo de la justificación</p>
           <p className="break-words whitespace-pre-line">{justificacion.Justificacion}</p>
           {justificacion.JustificadoPor && (
             <p className="text-xs text-muted-foreground">Justificó: {justificacion.JustificadoPor}</p>
@@ -185,9 +186,21 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
         />
       )}
 
+      {dia?.ignoradas && dia.ignoradas.length > 0 && dia.estado !== 'justificada' && !sinFalta && (
+        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+          <ScanFaceIcon className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            El checador lo marcó de más a las{' '}
+            <span className="tabular-nums">{dia.ignoradas.map(formatHora).join(', ')}</span>: no cuenta
+            {dia.ignoradas.length === 1 ? '' : 'n'}. Solo se toman su primera checada, la última de su jornada y las del
+            tiempo extra.
+          </span>
+        </p>
+      )}
+
       {dia?.retardo && dia.entrada && (
-        <div className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm dark:border-yellow-500/30 dark:bg-yellow-500/10">
-          <AlarmClockIcon className="mt-0.5 size-4 shrink-0 text-yellow-700 dark:text-yellow-300" />
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
+          <AlarmClockIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
           <p>
             Llegó <span className="font-semibold">{formatDuracion(dia.minutosTarde)}</span> tarde.{' '}
             <span className="text-muted-foreground">
@@ -218,21 +231,30 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       )}
 
       {dia?.extra && (
-        <div className="space-y-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm dark:border-violet-500/30 dark:bg-violet-500/10">
+        <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
           <p className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-xs font-semibold text-violet-800 dark:text-violet-300">
+            <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <TimerIcon className="size-4" />
               Tiempo extra
             </span>
             <span className="font-semibold tabular-nums">{formatDuracion(dia.minutosExtra)}</span>
           </p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-            {formatHora(dia.extra.inicio)} – {dia.extra.fin ? formatHora(dia.extra.fin) : 'sin checar su salida'}
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+            {dia.extra.cuentaDesde ? (
+              <>
+                Desde su hora de salida ({formatHora(dia.extra.cuentaDesde)}) hasta{' '}
+                {dia.extra.fin ? formatHora(dia.extra.fin) : 'su última checada'} · abrió el extra a las {formatHora(dia.extra.inicio)}
+              </>
+            ) : (
+              <>
+                {formatHora(dia.extra.inicio)} – {dia.extra.fin ? formatHora(dia.extra.fin) : 'sin checar su salida'}
+              </>
+            )}
             {(esManual(dia, dia.extra.inicio) || esManual(dia, dia.extra.fin)) && <EtiquetaManual />}
           </p>
           {!dia.extra.fin && (
             <p className="text-xs text-muted-foreground">
-              Volvió a checar después de la hora de salida, pero falta su última checada para contar el tiempo.
+              Checó para abrir el tiempo extra, pero falta su checada de fin para contarlo.
             </p>
           )}
         </div>

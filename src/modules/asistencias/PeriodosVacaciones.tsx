@@ -21,7 +21,7 @@ const MODOS = [
 ] as const
 
 function etapa(periodo: PeriodoVacaciones, hoy: string) {
-  if (periodo.Desde > hoy) return { texto: 'Programadas', clase: 'bg-teal-100 text-teal-900 dark:bg-teal-500/20 dark:text-teal-200' }
+  if (periodo.Desde > hoy) return { texto: 'Programadas', clase: 'bg-muted text-muted-foreground' }
   if (periodo.Hasta >= hoy) return { texto: 'En curso', clase: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' }
   return { texto: 'Tomadas', clase: 'bg-muted text-muted-foreground' }
 }
@@ -48,7 +48,7 @@ function FilaPeriodo({ periodo, hoy, onQuitado }: { periodo: PeriodoVacaciones; 
   return (
     <li className={cn('p-3 sm:px-4', ENTRADA)}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200">
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <PalmtreeIcon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -227,7 +227,7 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
                       setRecortado(false)
                     }}
                     aria-label={`Quitar ${describirFechas([f])}`}
-                    className="flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-900 hover:bg-teal-200 dark:bg-teal-500/20 dark:text-teal-200"
+                    className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted/70 dark:bg-muted/400/20"
                   >
                     {diaCorto(f)}
                     <XIcon className="size-3" />
@@ -295,8 +295,8 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <section className={cn('space-y-4 rounded-xl border bg-card p-4', ENTRADA)}>
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Saldo de vacaciones</h2>
+      <section className={cn('space-y-4 rounded-lg border bg-card p-4', ENTRADA)}>
+        <h2 className="text-[0.8125rem] font-semibold">Saldo de vacaciones</h2>
         <dl className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-lg bg-muted/50 p-2">
             <dt className="text-xs text-muted-foreground">Ganadas</dt>
@@ -306,7 +306,7 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
             <dt className="text-xs text-muted-foreground">Pedidas</dt>
             <dd className="text-xl font-bold tabular-nums">{tomados}</dd>
           </div>
-          <div className={cn('rounded-lg p-2', disponibles < 0 ? 'bg-amber-100 dark:bg-amber-500/20' : 'bg-teal-100 dark:bg-teal-500/20')}>
+          <div className={cn('rounded-lg p-2', disponibles < 0 ? 'bg-amber-100 dark:bg-amber-500/20' : 'bg-muted dark:bg-muted/400/20')}>
             <dt className="text-xs text-muted-foreground">Disponibles</dt>
             <dd className="text-xl font-bold tabular-nums">{disponibles}</dd>
           </div>
@@ -343,8 +343,8 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
         )}
       </section>
 
-      <section className={cn('overflow-hidden rounded-xl border bg-card', ENTRADA)}>
-        <h2 className="border-b px-4 py-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <section className={cn('overflow-hidden rounded-lg border bg-card', ENTRADA)}>
+        <h2 className="border-b px-4 py-3 text-[0.8125rem] font-semibold">
           Periodos registrados
         </h2>
         {datos.periodos.length === 0 ? (

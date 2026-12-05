@@ -66,23 +66,23 @@ function CambiarContrasena({ cuenta, onCambiada }: { cuenta: Cuenta; onCambiada:
           <SheetHeader>
             <SheetTitle>Cambiar contraseña</SheetTitle>
             <SheetDescription>
-              {nombre} ({cuenta.Correo}) entrará con esta contraseña. La de antes deja de servir.
+              {nombre} · la contraseña anterior deja de servir.
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
             <CampoContrasena etiqueta="Contraseña nueva" valor={contrasena} onCambio={setContrasena} autoFocus />
             <CampoContrasena etiqueta="Repite la contraseña" valor={confirmacion} onCambio={setConfirmacion} />
-            <p className="text-xs text-muted-foreground">Mínimo {MIN_CONTRASENA} caracteres. Compártela con la persona por un medio seguro.</p>
+            <p className="text-xs text-muted-foreground">Mínimo {MIN_CONTRASENA} caracteres. Compártela por un medio seguro.</p>
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-[0.8125rem] text-destructive">
                 {error}
               </p>
             )}
           </div>
 
           <SheetFooter>
-            <Button type="submit" size="lg" disabled={enviando}>
+            <Button type="submit" disabled={enviando}>
               {enviando && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
               {enviando ? 'Guardando…' : 'Cambiar contraseña'}
             </Button>

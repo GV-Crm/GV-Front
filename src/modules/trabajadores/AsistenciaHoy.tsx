@@ -15,7 +15,7 @@ function horario(dia: DiaCalendario) {
  * Resumen corto de la asistencia de hoy de un trabajador: estado, horario y tiempo extra.
  * Ejemplo: "Hoy · ● Retardo · 08:25 – 18:02 · +1 h 10 min extra".
  */
-function AsistenciaHoy({ dia, className }: { dia: DiaCalendario; className?: string }) {
+function AsistenciaHoy({ dia, className, compacto = false }: { dia: DiaCalendario; className?: string; compacto?: boolean }) {
   const estilo = ESTADOS[dia.estado]
   const horas = horario(dia)
   // Si todavía no sale, el retardo no se ve en el estado ("Falta registrar salida"): se agrega aparte.
@@ -23,18 +23,22 @@ function AsistenciaHoy({ dia, className }: { dia: DiaCalendario; className?: str
 
   return (
     <p className={cn('flex min-w-0 items-center gap-1.5 truncate text-xs', className)} title={estilo.descripcion}>
-      <span className="font-medium text-muted-foreground">Hoy</span>
-      <span aria-hidden className="text-muted-foreground">·</span>
+      {!compacto && (
+        <>
+          <span className="font-medium text-muted-foreground">Hoy</span>
+          <span aria-hidden className="text-muted-foreground">·</span>
+        </>
+      )}
       <span className={cn('flex shrink-0 items-center gap-1 font-medium', estilo.texto)}>
         <estilo.icono className="size-3.5" />
         {estilo.etiqueta}
       </span>
       {retardoAparte && <span className={ESTADOS.retardo.texto}>· retardo</span>}
-      {horas && <span className="truncate text-muted-foreground tabular-nums">· {horas}</span>}
+      {horas && !compacto && <span className="truncate text-muted-foreground tabular-nums">· {horas}</span>}
       {dia.minutosExtra > 0 && (
-        <span className="shrink-0 text-violet-700 dark:text-violet-300">· +{formatDuracion(dia.minutosExtra)} extra</span>
+        <span className="shrink-0 text-primary">· +{formatDuracion(dia.minutosExtra)} extra</span>
       )}
-      {dia.extra && !dia.extra.fin && <span className="shrink-0 text-violet-700 dark:text-violet-300">· en tiempo extra</span>}
+      {dia.extra && !dia.extra.fin && <span className="shrink-0 text-primary">· en tiempo extra</span>}
     </p>
   )
 }

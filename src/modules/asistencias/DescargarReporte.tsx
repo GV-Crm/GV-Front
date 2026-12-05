@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
     ChevronDownIcon,
     ChevronLeftIcon,
@@ -19,6 +19,7 @@ import {
     tieneRegistros,
 } from './reportes'
 import { getCalendario } from './api'
+import { agruparPorSemana, rangoCorto, rangoSemana } from './semanas'
 import { claveFecha } from './formatHora'
 import { Button } from '@/components/ui/button'
 import {
@@ -44,8 +45,8 @@ function inicioDeMes(fecha: Date) {
 }
 
 /**
- * Botón desplegable para descargar el reporte mensual de asistencias.
- * Dentro del menú se elige el mes (por defecto el actual) y luego el formato.
+ * Botón desplegable para descargar el reporte de asistencias.
+ * Dentro del menú se elige el mes (por defecto el actual), si es el mes completo o una sola semana, y luego el formato.
  * El calendario del mes se pide al elegir un formato, así los datos se piden solo cuando hacen falta.
  * Sin `uuid` incluye a todos los trabajadores activos.
  */
@@ -64,8 +65,21 @@ function DescargarReporte({
     const [generando, setGenerando] = useState(false)
     const [aviso, setAviso] = useState<string | null>(null)
 
+    /** Clave del lunes de la semana elegida, o null para el mes completo. */
+    const [semana, setSemana] = useState<string | null>(null)
+
     const esMesActual = mes.getTime() >= mesActual.getTime()
-    const moverMes = (delta: number) => setMes(new Date(mes.getFullYear(), mes.getMonth() + delta))
+    const moverMes = (delta: number) => {
+        setMes(new Date(mes.getFullYear(), mes.getMonth() + delta))
+        setSemana(null)
+    }
+
+    // Semanas del mes (lunes a domingo, recortadas al mes), sin las que todavía no empiezan.
+    const semanas = useMemo(() => {
+        const hoy = claveFecha(new Date())
+        return agruparPorSemana(mes, []).filter((s) => claveFecha(s.inicio) <= hoy)
+    }, [mes])
+    const elegida = semanas.find((s) => s.clave === semana)
 
     async function descargar(formato: Formato) {
         setGenerando(true)
@@ -73,12 +87,18 @@ function DescargarReporte({
         try {
             const finDeMes = new Date(mes.getFullYear(), mes.getMonth() + 1, 0)
             const calendario = await getCalendario({ desde: claveFecha(mes), hasta: claveFecha(finDeMes), uuid })
-            const reporte = armarReporte(calendario.empleados, mes, titulo)
+            const reporte = armarReporte(calendario.empleados, mes, titulo, elegida?.clave)
             if (!tieneRegistros(reporte)) {
-                setAviso(`No hay asistencias registradas en ${nombreMes(mes)}.`)
+                setAviso(
+                    elegida
+                        ? `No hay asistencias registradas del ${rangoSemana(elegida)}.`
+                        : `No hay asistencias registradas en ${nombreMes(mes)}.`,
+                )
                 return
             }
-            const nombre = nombreDeArchivo(archivo, nombreMes(mes))
+            const nombre = elegida
+                ? nombreDeArchivo(archivo, `semana-${elegida.numero}`, rangoSemana(elegida), String(mes.getFullYear()))
+                : nombreDeArchivo(archivo, nombreMes(mes))
             if (formato === 'pdf') await descargarPDF(reporte, nombre)
             else if (formato === 'excel') await descargarExcel(reporte, nombre)
             else descargarCSV(reporte, nombre)
@@ -94,7 +114,7 @@ function DescargarReporte({
         <div className="flex flex-col items-end gap-1">
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    render={<Button variant="outline" size="lg" disabled={generando} aria-label="Descargar reporte" />}
+                    render={<Button variant="outline" size="sm" disabled={generando} aria-label="Descargar reporte" />}
                 >
                     {generando ? (
                         <Loader2Icon data-icon="inline-start" className="animate-spin" />
@@ -106,7 +126,7 @@ function DescargarReporte({
                     <ChevronDownIcon data-icon="inline-end" className="hidden sm:block" />
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuContent align="end" className="w-80">
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>1. Elige el mes</DropdownMenuLabel>
                         {/* Botones sueltos (no items del menú) para que cambiar de mes no cierre el menú. */}
@@ -130,7 +150,37 @@ function DescargarReporte({
                     <DropdownMenuSeparator />
 
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>2. Elige el formato para descargar</DropdownMenuLabel>
+                        <DropdownMenuLabel>2. ¿Todo el mes o una semana?</DropdownMenuLabel>
+                        {/* También botones sueltos: elegir la semana no cierra el menú. */}
+                        <div className="flex flex-wrap gap-1 px-1 py-1">
+                            <Button
+                                variant={semana === null ? 'default' : 'outline'}
+                                size="xs"
+                                aria-pressed={semana === null}
+                                onClick={() => setSemana(null)}
+                            >
+                                Mes completo
+                            </Button>
+                            {semanas.map((s) => (
+                                <Button
+                                    key={s.clave}
+                                    variant={semana === s.clave ? 'default' : 'outline'}
+                                    size="xs"
+                                    aria-pressed={semana === s.clave}
+                                    title={`Semana ${s.numero}: ${rangoSemana(s)}`}
+                                    className="tabular-nums"
+                                    onClick={() => setSemana(s.clave)}
+                                >
+                                    Sem {s.numero} · {rangoCorto(s)}
+                                </Button>
+                            ))}
+                        </div>
+                    </DropdownMenuGroup>
+
+                    <DropdownMenuSeparator />
+
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>3. Elige el formato para descargar</DropdownMenuLabel>
                         {FORMATOS.map((f) => (
                             <DropdownMenuItem key={f.id} className="gap-3 py-2" onClick={() => descargar(f.id)}>
                                 <f.icono className="text-muted-foreground size-5" />

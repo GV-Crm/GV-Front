@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GV One</title>
+    <!-- Aplica el tema y el tamaño de letra guardados antes de pintar, para que no parpadee (ver src/lib/preferencias.ts). -->
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('gv:preferencias') || '{}')
+        var escalas = { chico: 0.9375, normal: 1, grande: 1.125, muy_grande: 1.25 }
+        var oscuro = p.tema === 'oscuro' || (p.tema === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (oscuro) document.documentElement.classList.add('dark')
+        document.documentElement.style.colorScheme = oscuro ? 'dark' : 'light'
+        if (escalas[p.tamano]) document.documentElement.style.fontSize = escalas[p.tamano] * 100 + '%'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -134,12 +134,21 @@ export interface DiaCalendario {
   salida: string | null
   /** Todas las checadas del día en orden (registros y checador). */
   checadas: string[]
+  /**
+   * Checadas que no cuentan: el checador marcó de más (reconocimiento facial) entre la entrada y la salida o durante
+   * el extra. Cuentan la primera (entrada), la última de su jornada (salida) y las que abren y cierran el extra.
+   * (Opcional: un backend anterior no lo manda.)
+   */
+  ignoradas?: string[]
   /** Minutos después de su hora de entrada (0 si llegó a tiempo). */
   minutosTarde: number
   /** Llegó más de 15 min tarde. Si fueron más de 30, el día es falta. */
   retardo: boolean
-  /** Tiempo extra: desde que volvió a checar más de 10 min después de su hora de salida. `fin` null = sin cerrar. */
-  extra: { inicio: string; fin: string | null } | null
+  /**
+   * Tiempo extra: `inicio` es la 3.ª checada (a partir de su hora de salida) y `fin` la última (null = sin cerrar).
+   * Los minutos se cuentan desde `cuentaDesde`, su hora de salida (opcional: un backend anterior no lo manda).
+   */
+  extra: { inicio: string; fin: string | null; cuentaDesde?: string } | null
   minutosExtra: number
   /** Periodo de vacaciones que incluye este día, o null. */
   vacaciones: PeriodoVacaciones | null

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ChevronsUpDownIcon, LogOutIcon, UserRoundIcon } from 'lucide-react'
+import { ChevronsUpDownIcon, LogOutIcon, Settings2Icon, UserRoundIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { useAuth } from '@/auth/auth-context'
 import { supabase } from '@/lib/supabase'
@@ -27,9 +27,9 @@ function UsuarioMenu({ compacto = false }: { compacto?: boolean }) {
 
   const avatar = (
     <span className="relative">
-      <Avatar nombre={nombre} foto={perfil?.avatar} className={compacto ? 'size-8' : 'size-10 text-base'} />
+      <Avatar nombre={nombre} foto={perfil?.avatar} className={compacto ? 'size-7 text-xs' : 'size-6 text-[0.6875rem]'} />
       {/* Punto verde: sesión activa. */}
-      <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-background bg-emerald-500" />
+      <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-sidebar bg-emerald-500" />
     </span>
   )
 
@@ -44,7 +44,7 @@ function UsuarioMenu({ compacto = false }: { compacto?: boolean }) {
               'outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
               compacto
                 ? 'rounded-full'
-                : 'flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent',
+                : 'flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent',
             )}
           />
         }
@@ -52,11 +52,8 @@ function UsuarioMenu({ compacto = false }: { compacto?: boolean }) {
         {avatar}
         {!compacto && (
           <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{nombre}</span>
-              <span className="block truncate text-xs text-muted-foreground">{perfil?.rol}</span>
-            </span>
-            <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{nombre}</span>
+            <ChevronsUpDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
           </>
         )}
       </DropdownMenuTrigger>
@@ -67,7 +64,7 @@ function UsuarioMenu({ compacto = false }: { compacto?: boolean }) {
           <div className="min-w-0">
             <p className="truncate font-semibold">{nombre}</p>
             <p className="truncate text-xs text-muted-foreground">{session?.user.email}</p>
-            <Badge className="mt-1 bg-primary/10 text-primary">{perfil?.rol}</Badge>
+            <Badge variant="secondary" className="mt-1">{perfil?.rol}</Badge>
           </div>
         </div>
 
@@ -76,6 +73,10 @@ function UsuarioMenu({ compacto = false }: { compacto?: boolean }) {
         <DropdownMenuItem onClick={() => navigate('/perfil')}>
           <UserRoundIcon />
           Mi perfil
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/configuracion')}>
+          <Settings2Icon />
+          Configuración
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onClick={() => supabase.auth.signOut()}>
           <LogOutIcon />

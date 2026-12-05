@@ -54,7 +54,7 @@ function CalendarioMensual({
           <div
             key={nombre}
             className={cn(
-              'text-center text-[11px] font-semibold tracking-wide uppercase sm:text-xs',
+              'text-center text-xs font-medium',
               // Se trabaja de lunes a sábado: solo el domingo va más tenue.
               i === 6 ? 'text-muted-foreground/70' : 'text-muted-foreground',
             )}
@@ -112,13 +112,13 @@ function CalendarioMensual({
                 {estilo && <estilo.icono className={cn('hidden size-3.5 shrink-0 sm:block', estilo.texto)} />}
               </div>
 
-              {estilo && <span className={cn('mx-auto mt-0.5 size-1.5 rounded-full sm:hidden', estilo.punto)} />}
+              {estilo && <estilo.icono className={cn('mx-auto mt-0.5 size-3 shrink-0 sm:hidden', estilo.texto)} />}
 
               {/* Entre sm y xl solo cabe una línea: el horario si lo hay, si no la etiqueta. */}
               {estilo && (
                 <span
                   className={cn(
-                    'hidden truncate text-[10px] leading-tight font-medium sm:block xl:text-[11px]',
+                    'hidden truncate text-[0.625rem] leading-tight font-medium sm:block xl:text-[0.6875rem]',
                     estilo.texto,
                     horario && 'sm:hidden xl:block',
                   )}
@@ -127,13 +127,13 @@ function CalendarioMensual({
                 </span>
               )}
               {horario && (
-                <span className="mt-auto hidden truncate text-[10px] text-muted-foreground tabular-nums sm:block xl:text-[11px]">
+                <span className="mt-auto hidden truncate text-[0.625rem] text-muted-foreground tabular-nums sm:block xl:text-[0.6875rem]">
                   {horario}
                 </span>
               )}
               {/* El motivo solo cabe en pantallas grandes; en las demás se ve en el detalle del día. */}
               {justificacion && (
-                <span className="mt-auto hidden truncate text-[11px] text-muted-foreground italic xl:block">{justificacion}</span>
+                <span className="mt-auto hidden truncate text-[0.6875rem] text-muted-foreground italic xl:block">{justificacion}</span>
               )}
             </button>
           )

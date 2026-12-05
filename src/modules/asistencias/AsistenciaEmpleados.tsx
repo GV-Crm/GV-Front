@@ -11,19 +11,19 @@ import {
     ChevronDownIcon,
     ChevronLeftIcon,
     ChevronRightIcon,
-    ClipboardListIcon,
     ClockIcon,
-    MousePointerClickIcon,
     PaletteIcon,
     PalmtreeIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import { SiPuede } from '@/auth/SiPuede'
 import Desplegable from '@/components/Desplegable'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
+import { ErrorApi } from '@/lib/api'
 import Segmentos from '@/components/Segmentos'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
+import EncabezadoPagina from '@/components/EncabezadoPagina'
 import { getCalendario, getDetalles } from './api'
 import type { DiaCalendario, EmpleadoDetalle, HorarioDia, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import CalendarioMensual from './CalendarioMensual'
@@ -86,10 +86,11 @@ function Leyenda({ dias, className }: { dias: DiaCalendario[]; className?: strin
             titulo="¿Qué significa cada color?"
             icono={PaletteIcon}
             resumen={
-                <span className="flex gap-1 pt-1">
-                    {ORDEN_ESTADOS.map((estado) => (
-                        <span key={estado} className={cn('size-2 rounded-full', ESTADOS[estado].punto)} />
-                    ))}
+                <span className="flex gap-1.5 pt-1">
+                    {ORDEN_ESTADOS.map((estado) => {
+                        const { icono: Icono, texto } = ESTADOS[estado]
+                        return <Icono key={estado} className={cn('size-3.5', texto)} />
+                    })}
                 </span>
             }
             className={className}
@@ -138,6 +139,8 @@ function AsistenciaDetalle() {
 
     const [empleado, setEmpleado] = useState<EmpleadoDetalle | null>(null)
     const [loading, setLoading] = useState(true)
+    // Mensaje si el empleado no cargó por una falla (no porque no exista).
+    const [errorEmpleado, setErrorEmpleado] = useState<string | null>(null)
     const [vista, setVista] = useState<Vista>('calendario')
     const [mes, setMes] = useState(() => inicioDeMes(new Date()))
     // Hacia dónde se movió el último cambio de mes (null = recién abierto).
@@ -155,8 +158,15 @@ function AsistenciaDetalle() {
     useEffect(() => {
         if (!uuid) return
         getDetalles(uuid)
-            .then((data) => setEmpleado(data))
-            .catch((err) => console.error('Error al obtener el empleado:', err))
+            .then((data) => {
+                setEmpleado(data)
+                setErrorEmpleado(null)
+            })
+            .catch((err) => {
+                console.error('Error al obtener el empleado:', err)
+                // Un 404 es "no existe"; cualquier otra falla se puede reintentar.
+                if (!(err instanceof ErrorApi && err.status === 404)) setErrorEmpleado(err instanceof Error ? err.message : String(err))
+            })
             .finally(() => setLoading(false))
     }, [uuid, version])
 
@@ -232,6 +242,16 @@ function AsistenciaDetalle() {
                 <Skeleton className="h-96 w-full rounded-xl" />
             </div>
         )
+    if (!empleado && errorEmpleado)
+        return (
+            <div className="space-y-4">
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/asistencias" />}>
+                    <ArrowLeftIcon data-icon="inline-start" />
+                    Regresar
+                </Button>
+                <ErrorDeCarga mensaje={errorEmpleado} que="los datos del empleado" />
+            </div>
+        )
     if (!empleado || !uuid)
         return (
             <div className="space-y-4">
@@ -287,44 +307,41 @@ function AsistenciaDetalle() {
     )
 
     return (
-        <div className="flex flex-col gap-4 sm:gap-6">
-            <section className={cn('overflow-hidden rounded-xl border bg-card', ENTRADA)}>
-                <div className="flex items-center gap-2 p-2 sm:gap-3 sm:p-3">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Regresar a empleados"
-                        title="Regresar a la lista de empleados"
-                        nativeButton={false}
-                        render={<Link to="/asistencias" />}
-                    >
-                        <ArrowLeftIcon />
-                    </Button>
-                    <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className={cn(COLOR_SECCION.personas.suave, 'size-10 sm:size-12 sm:text-base')} />
-                    <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                            <h1 className="truncate text-base font-semibold sm:text-xl">{empleado.Nombre}</h1>
-                            <EstatusBadge activo={empleado.Activo} />
-                        </div>
-                        <p className="text-muted-foreground truncate text-xs sm:text-sm">
-                            {empleado.Area?.trim() || 'Sin área'}
-                            {empleado.Ingreso &&
-                                ` · Ingreso ${format(fechaDesdeClave(empleado.Ingreso), 'd MMM yyyy', { locale: es })}`}
-                        </p>
-                        <div className="mt-1.5 min-w-0">
-                            <HorarioTrabajador
-                                uuid={empleado.Uuid}
-                                nombre={empleado.Nombre}
-                                ingreso={empleado.Ingreso}
-                                horarioSemanal={horarioSemanal}
-                                onCambio={() => setVersion((v) => v + 1)}
-                            />
-                        </div>
-                    </div>
+        <div className="flex flex-col gap-5">
+            <EncabezadoPagina
+                icono={CalendarCheckIcon}
+                padre={{ titulo: 'Asistencias', ruta: '/asistencias' }}
+                titulo={empleado.Nombre}
+                acciones={
                     <DescargarReporte
                         titulo={`Reporte mensual de asistencias · ${empleado.Nombre}`}
                         archivo={`asistencias-${empleado.Nombre}`}
                         uuid={empleado.Uuid}
+                    />
+                }
+            />
+
+            {/* Ficha del trabajador: sin caja, como el encabezado de un contacto en un CRM. */}
+            <section className={cn('flex flex-wrap items-center gap-x-4 gap-y-3', ENTRADA)}>
+                <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className="size-11 text-base" />
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                        <h2 className="truncate text-lg font-semibold">{empleado.Nombre}</h2>
+                        {!empleado.Activo && <EstatusBadge activo={false} />}
+                    </div>
+                    <p className="truncate text-[0.8125rem] text-muted-foreground">
+                        {empleado.Area?.trim() || 'Sin área'}
+                        {empleado.Ingreso &&
+                            ` · Ingresó el ${format(fechaDesdeClave(empleado.Ingreso), "d 'de' MMMM 'de' yyyy", { locale: es })}`}
+                    </p>
+                </div>
+                <div className="min-w-0">
+                    <HorarioTrabajador
+                        uuid={empleado.Uuid}
+                        nombre={empleado.Nombre}
+                        ingreso={empleado.Ingreso}
+                        horarioSemanal={horarioSemanal}
+                        onCambio={() => setVersion((v) => v + 1)}
                     />
                 </div>
             </section>
@@ -413,9 +430,11 @@ function AsistenciaDetalle() {
             ) : vista === 'incapacidad' ? (
                 <IncapacidadEmpleado uuid={uuid} onCambio={() => setRefresco((v) => v + 1)} />
             ) : mesCargado && 'error' in mesCargado && !cargandoMes ? (
-                <div className="rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
-                    No se pudo cargar este mes. Revisa tu conexión e inténtalo de nuevo.
-                </div>
+                <ErrorDeCarga
+                    mensaje="Revisa tu conexión e inténtalo de nuevo."
+                    que="este mes"
+                    onRecargar={() => setRefresco((v) => v + 1)}
+                />
             ) : vista === 'horas' ? (
                 <HorasTrabajadas mes={mes} dias={listaDias} cargando={cargandoMes} />
             ) : vista === 'resumen' ? (
@@ -423,11 +442,7 @@ function AsistenciaDetalle() {
             ) : (
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="space-y-3">
-                        <section className={cn('rounded-xl border bg-card p-2 sm:p-4', ENTRADA)}>
-                            <p className="mb-2 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
-                                <MousePointerClickIcon className="size-3.5" />
-                                {esEscritorio ? 'Haz clic en un día para ver sus horarios.' : 'Toca un día para ver sus horarios.'}
-                            </p>
+                        <section className={cn('rounded-lg border bg-card p-2 sm:p-3', ENTRADA)}>
                             <CalendarioMensual
                                 key={claveMes}
                                 direccion={direccion}
@@ -447,12 +462,9 @@ function AsistenciaDetalle() {
                     {esEscritorio && (
                         <aside
                             style={retrasoEscalonado(2)}
-                            className={cn('sticky top-18 space-y-4 rounded-xl border bg-card p-4', ENTRADA)}
+                            className={cn('sticky top-15 space-y-4 rounded-lg border bg-card p-4', ENTRADA)}
                         >
-                            <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                                <ClipboardListIcon className="size-4" />
-                                Detalle del día
-                            </h2>
+                            <h2 className="text-[0.8125rem] font-medium text-muted-foreground">Detalle del día</h2>
                             {detalle}
                             <Leyenda dias={listaDias} className="shadow-none" />
                         </aside>

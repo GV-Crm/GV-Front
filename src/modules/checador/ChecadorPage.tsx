@@ -31,6 +31,7 @@ import { conTransicion } from '@/lib/transicion'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 /** Cada cuánto se vuelve a preguntar el estado al backend. */
 const SEGUNDOS_ENTRE_ACTUALIZACIONES = 15
@@ -100,7 +101,7 @@ function SinChecadores() {
     'En menos de un minuto aparecerá aquí como "equipo nuevo". Autorízalo y listo.',
   ]
   return (
-    <section className={cn('rounded-xl border border-dashed bg-card p-5 sm:p-6', ENTRADA)}>
+    <section className={cn('rounded-lg border border-dashed bg-card p-5 sm:p-6', ENTRADA)}>
       <div className="flex flex-col items-center gap-3 text-center">
         <span className={cn('flex size-14 items-center justify-center rounded-full motion-safe:animate-pulse', COLOR_SECCION.dispositivos.suave)}>
           <ScanFaceIcon className="size-7" />
@@ -158,7 +159,7 @@ function TarjetaChecador({ checador, onCambio }: { checador: Checador; onCambio:
   const firmware = checador.Info?.split(',')[0]
 
   return (
-    <article className={cn('overflow-hidden rounded-xl border bg-card', ENTRADA)}>
+    <article className={cn('overflow-hidden rounded-lg border bg-card', ENTRADA)}>
       <div className="flex items-center gap-4 p-4">
         {/* Indicador: verde y "latiendo" si está conectado; gris si no. */}
         <span className="relative flex size-12 shrink-0 items-center justify-center">
@@ -347,7 +348,7 @@ function ChecadorPage() {
       {!datos && !error ? (
         <Skeleton className="h-40 rounded-xl" />
       ) : error && !datos ? (
-        <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">{error}</p>
+        <ErrorDeCarga mensaje={error} que="los checadores" />
       ) : datos && datos.checadores.length === 0 ? (
         <SinChecadores />
       ) : (
@@ -369,11 +370,11 @@ function ChecadorPage() {
                 </Ayuda>
               </h2>
               {datos.marcas.length === 0 ? (
-                <p className="rounded-xl border border-dashed bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed bg-card px-6 py-10 text-center text-sm text-muted-foreground">
                   Todavía no llega ninguna marca. Haz una prueba en el checador (con el equipo ya autorizado).
                 </p>
               ) : (
-                <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                <ul className="divide-y overflow-hidden rounded-lg border bg-card">
                   {datos.marcas.map((m, i) => (
                     <FilaMarca
                       key={m.id}

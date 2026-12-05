@@ -18,7 +18,7 @@ type Props<T extends string> = {
 /** Botones tipo pestaña para elegir una opción, p. ej. "Calendario | Resumen". */
 function Segmentos<T extends string>({ opciones, valor, onCambio, etiqueta, className, compactoEnMovil = false }: Props<T>) {
   return (
-    <div role="tablist" aria-label={etiqueta} className={cn('flex w-fit rounded-lg border bg-muted/70 p-0.5', className)}>
+    <div role="tablist" aria-label={etiqueta} className={cn('flex w-fit gap-0.5 rounded-lg bg-primary/[0.06] p-0.5 ring-1 ring-inset ring-primary/15', className)}>
       {opciones.map((opcion) => {
         const elegida = valor === opcion.id
         return (
@@ -30,13 +30,14 @@ function Segmentos<T extends string>({ opciones, valor, onCambio, etiqueta, clas
             onClick={() => onCambio(opcion.id)}
             title={opcion.nombre}
             className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-all duration-200 active:scale-95',
+              'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors duration-150',
+              // La opción elegida va rellena con el color de la marca para que se distinga de un vistazo.
               elegida
-                ? 'bg-card text-primary shadow-sm'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+                : 'text-muted-foreground hover:bg-primary/[0.06] hover:text-primary',
             )}
           >
-            {opcion.icono && <opcion.icono className="size-4" />}
+            {opcion.icono && <opcion.icono className="size-3.5" />}
             <span className={cn(compactoEnMovil && !elegida && opcion.icono && 'sr-only sm:not-sr-only')}>{opcion.nombre}</span>
           </button>
         )

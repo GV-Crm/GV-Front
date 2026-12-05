@@ -95,18 +95,35 @@ export function horasDelDia(dia: DiaCalendario | undefined) {
   }
 }
 
+/** El instante de una hora "HH:MM" del mismo día (en hora de México) que `referencia`. */
+function mismaFechaA(referencia: string, hora: string) {
+  const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(referencia))
+  // México no tiene horario de verano desde 2022: siempre UTC-6.
+  return Date.parse(`${fecha}T${hora}:00-06:00`)
+}
+
 /**
  * Tiempo trabajado de un día, en minutos. null si no tiene entrada y salida.
- * - jornada: de la entrada a la salida normal, sin la comida.
+ * - jornada: de la entrada a la salida normal, sin la comida. Si llegó más de 1 h antes de su hora de entrada,
+ *   cuenta desde 1 h antes; si hizo tiempo extra, la jornada termina en su hora de salida (desde ahí es extra).
  * - comida: entre las dos primeras checadas que hay entre la entrada y la salida (salió a comer y regresó).
  * - extra: el tiempo extra que calculó el backend. total = jornada + extra.
  */
 export function minutosTrabajados(dia: DiaCalendario) {
   if (!dia.entrada || !dia.salida) return null
-  const entrada = Date.parse(dia.entrada)
-  const salida = Date.parse(dia.salida)
+  let entrada = Date.parse(dia.entrada)
+  let salida = Date.parse(dia.salida)
+  if (dia.horario) {
+    entrada = Math.max(entrada, mismaFechaA(dia.entrada, dia.horario.entrada) - 60 * 60_000)
+    if (dia.minutosExtra > 0) salida = Math.min(salida, mismaFechaA(dia.entrada, dia.horario.salida))
+  }
   if (!(salida > entrada)) return null
-  const intermedias = dia.checadas.map(Date.parse).filter((ms) => ms > entrada && ms < salida)
+  // Las que el checador marcó de más no son comida.
+  const ignoradas = new Set(dia.ignoradas ?? [])
+  const intermedias = dia.checadas
+    .filter((c) => !ignoradas.has(c))
+    .map(Date.parse)
+    .filter((ms) => ms > entrada && ms < salida)
   const comida = intermedias.length >= 2 ? Math.floor((intermedias[1] - intermedias[0]) / 60_000) : 0
   const jornada = Math.floor((salida - entrada) / 60_000) - comida
   return { jornada, comida, extra: dia.minutosExtra, total: jornada + dia.minutosExtra }

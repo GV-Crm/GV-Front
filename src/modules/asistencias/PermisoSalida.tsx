@@ -111,16 +111,31 @@ function PermisoSalida({ uuid, dia, onCambio, compacto = false }: Props) {
 
   if (!abierto) {
     return (
-      <Button
-        type="button"
-        variant="outline"
-        size={compacto ? 'xs' : 'sm'}
-        title="Darle 10 minutos para checar su salida antes de su hora"
-        onClick={() => setAbierto(true)}
-      >
-        <DoorOpenIcon data-icon="inline-start" />
-        Permiso de salida
-      </Button>
+      compacto ? (
+        // En las listas del día: solo el ícono, para que el renglón no crezca.
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:text-foreground"
+          title="Permiso de salida: darle 10 minutos para checar su salida antes de su hora"
+          aria-label="Permiso de salida"
+          onClick={() => setAbierto(true)}
+        >
+          <DoorOpenIcon />
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          title="Darle 10 minutos para checar su salida antes de su hora"
+          onClick={() => setAbierto(true)}
+        >
+          <DoorOpenIcon data-icon="inline-start" />
+          Permiso de salida
+        </Button>
+      )
     )
   }
 
@@ -142,7 +157,7 @@ function PermisoSalida({ uuid, dia, onCambio, compacto = false }: Props) {
         <Button type="button" variant="ghost" size="sm" disabled={enviando} onClick={() => setAbierto(false)}>
           Cancelar
         </Button>
-        <Button type="submit" size="sm" disabled={enviando} className="bg-indigo-700 text-white hover:bg-indigo-800">
+        <Button type="submit" size="sm" disabled={enviando}>
           {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <DoorOpenIcon data-icon="inline-start" />}
           Habilitar 10 min
         </Button>

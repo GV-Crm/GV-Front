@@ -34,7 +34,7 @@ function Avatar({ nombre, foto, className }: Props) {
     <span
       aria-hidden
       className={cn(
-        'flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary select-none',
+        'flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground ring-1 ring-border ring-inset select-none',
         className,
       )}
     >

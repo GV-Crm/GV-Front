@@ -21,10 +21,10 @@ const COLOR_POR_MOTIVO: Record<string, string> = {
 
 /** Para motivos nuevos que aparezcan en la base sin que nadie toque este archivo. Sin rojo, naranja ni verde. */
 const PALETA = [
-    'bg-sky-500/20 text-sky-700 dark:text-sky-300',
-    'bg-violet-500/20 text-violet-700 dark:text-violet-300',
-    'bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300',
-    'bg-teal-500/20 text-teal-700 dark:text-teal-300',
+    'bg-muted/400/20 text-foreground',
+    'bg-primary/20 text-primary',
+    'bg-muted/400/20 text-foreground',
+    'bg-muted/400/20 text-foreground',
 ]
 
 /** Color de un motivo sin color fijo, derivado de su texto: el mismo motivo sale igual en cualquier empleado. */

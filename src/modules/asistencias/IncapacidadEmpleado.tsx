@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 const MAX_LEYENDA = 500
 const textoDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
@@ -34,7 +35,7 @@ const MODOS = [
 ] as const
 
 function etapa(periodo: PeriodoIncapacidad, hoy: string) {
-  if (periodo.Desde > hoy) return { texto: 'Programada', clase: 'bg-fuchsia-100 text-fuchsia-900 dark:bg-fuchsia-500/20 dark:text-fuchsia-200' }
+  if (periodo.Desde > hoy) return { texto: 'Programada', clase: 'bg-muted text-muted-foreground' }
   if (periodo.Hasta >= hoy) return { texto: 'En curso', clase: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200' }
   return { texto: 'Terminada', clase: 'bg-muted text-muted-foreground' }
 }
@@ -61,7 +62,7 @@ function FilaIncapacidad({ periodo, hoy, onQuitada }: { periodo: PeriodoIncapaci
   return (
     <li className={cn('p-3 sm:px-4', ENTRADA)}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200">
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <BandageIcon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -197,7 +198,7 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
                     type="button"
                     onClick={() => setSalteados(salteados.filter((x) => x !== f))}
                     aria-label={`Quitar ${describirFechas([f])}`}
-                    className="flex items-center gap-1 rounded-full bg-fuchsia-100 px-2 py-0.5 text-xs font-medium text-fuchsia-900 hover:bg-fuchsia-200 dark:bg-fuchsia-500/20 dark:text-fuchsia-200"
+                    className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted/70 dark:bg-muted/400/20"
                   >
                     {diaCorto(f)}
                     <XIcon className="size-3" />
@@ -222,7 +223,7 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
           placeholder="Ej. Incapacidad por enfermedad general, folio IMSS AB123456. Entregó el documento el 3 de diciembre."
           value={leyenda}
           onChange={(e) => setLeyenda(e.target.value)}
-          className="w-full min-w-0 resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+          className="w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-[0.8125rem] dark:bg-input/30"
         />
       </label>
 
@@ -304,7 +305,7 @@ function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () =>
   }
 
   if (error && !datos) {
-    return <div className="rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">{error}</div>
+    return <ErrorDeCarga mensaje={error} que="las incapacidades" />
   }
   if (!datos) {
     return (
@@ -319,8 +320,8 @@ function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () =>
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <section style={retrasoEscalonado(0)} className={cn('space-y-4 rounded-xl border bg-card p-4', ENTRADA)}>
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Resumen de incapacidades</h2>
+      <section style={retrasoEscalonado(0)} className={cn('space-y-4 rounded-lg border bg-card p-4', ENTRADA)}>
+        <h2 className="text-[0.8125rem] font-semibold">Resumen de incapacidades</h2>
         <dl className="grid grid-cols-3 gap-2 text-center sm:gap-3">
           <div className="rounded-lg bg-muted/50 p-2">
             <dt className="text-xs text-muted-foreground">Registradas</dt>
@@ -330,7 +331,7 @@ function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () =>
             <dt className="text-xs text-muted-foreground">Días</dt>
             <dd className="text-xl font-bold tabular-nums">{datos.totalDias}</dd>
           </div>
-          <div className={cn('rounded-lg p-2', enCurso ? 'bg-fuchsia-100 dark:bg-fuchsia-500/20' : 'bg-muted/50')}>
+          <div className={cn('rounded-lg p-2', enCurso ? 'bg-muted dark:bg-muted/400/20' : 'bg-muted/50')}>
             <dt className="text-xs text-muted-foreground">En curso</dt>
             <dd className="text-xl font-bold tabular-nums">{enCurso}</dd>
           </div>
@@ -358,8 +359,8 @@ function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () =>
         )}
       </section>
 
-      <section style={retrasoEscalonado(1)} className={cn('overflow-hidden rounded-xl border bg-card', ENTRADA)}>
-        <h2 className="border-b px-4 py-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Incapacidades registradas</h2>
+      <section style={retrasoEscalonado(1)} className={cn('overflow-hidden rounded-lg border bg-card', ENTRADA)}>
+        <h2 className="border-b px-4 py-3 text-[0.8125rem] font-semibold">Incapacidades registradas</h2>
         {datos.periodos.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">Todavía no tiene incapacidades registradas.</p>
         ) : (

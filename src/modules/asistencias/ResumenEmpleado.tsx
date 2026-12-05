@@ -21,7 +21,8 @@ import Ayuda from '@/components/Ayuda'
 import Cifra from '@/components/Cifra'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
 import Desplegable from '@/components/Desplegable'
-import { ELEVAR_AL_PASAR, ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
+import MetricasDesplegables from '@/components/MetricasDesplegables'
+import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { Skeleton } from '@/components/ui/skeleton'
 
 type Kpi = { titulo: string; valor: string; detalle: string; icono: LucideIcon; color: string }
@@ -31,15 +32,13 @@ function TarjetaKpi({ titulo, valor, detalle, icono: Icono, color, posicion }: K
     <div
       title={detalle}
       style={retrasoEscalonado(posicion)}
-      className={cn('flex items-center gap-3 rounded-xl border bg-card p-3 sm:p-4', ENTRADA, ELEVAR_AL_PASAR)}
+      className={cn('flex flex-col gap-1 bg-card px-4 py-3', ENTRADA)}
     >
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg sm:size-10', color)}>
-        <Icono className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <p><Cifra valor={valor} className="text-2xl sm:text-3xl" /></p>
-        <p className="truncate text-xs font-medium">{titulo}</p>
-      </div>
+      <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+        <Icono className={cn('size-3.5 shrink-0', color)} />
+        {titulo}
+      </p>
+      <Cifra valor={valor} className="text-2xl font-semibold" />
     </div>
   )
 }
@@ -62,42 +61,42 @@ function kpisDelMes(dias: DiaCalendario[]): Kpi[] {
       valor: String(asistencias),
       detalle: 'Con entrada y salida (incluye retardos)',
       icono: CircleCheckIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Retardos',
       valor: String(retardos),
       detalle: 'Llegó más de 15 min tarde (y menos de 30)',
       icono: AlarmClockIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Horas extra',
       valor: formatDuracion(minutosExtra),
       detalle: `${diasConExtra} ${diasConExtra === 1 ? 'día' : 'días'} con tiempo extra`,
       icono: TimerIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Faltas',
       valor: String(faltas),
       detalle: 'Sin justificar',
       icono: CircleXIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Justificadas',
       valor: String(cuenta('justificada')),
       detalle: 'Faltas con justificación',
       icono: FileCheckIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Por completar',
       valor: String(incompletos),
       detalle: 'Falta entrada o salida',
       icono: TriangleAlertIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
     {
       titulo: 'Asistencia',
@@ -105,7 +104,7 @@ function kpisDelMes(dias: DiaCalendario[]): Kpi[] {
       // Las faltas justificadas no cuentan en contra.
       detalle: `${asistencias + incompletos} de ${evaluados} días laborales`,
       icono: TrendingUpIcon,
-      color: COLOR_SECCION.indicadores.suave,
+      color: 'text-muted-foreground',
     },
   ]
 }
@@ -132,7 +131,10 @@ function Distribucion({ dias }: { dias: DiaCalendario[] }) {
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         {conteo.map(({ estado, total: n }) => (
           <li key={estado} className={cn('flex items-center gap-2', n === 0 && 'text-muted-foreground')}>
-            <span className={cn('size-2.5 shrink-0 rounded-full', ESTADOS[estado].punto)} />
+            {(() => {
+              const { icono: Icono, texto } = ESTADOS[estado]
+              return <Icono className={cn('size-3.5 shrink-0', n === 0 ? 'text-muted-foreground/60' : texto)} />
+            })()}
             <span className="truncate">{ESTADOS[estado].etiqueta}</span>
             <span className="ml-auto font-medium tabular-nums">{n}</span>
           </li>
@@ -150,18 +152,36 @@ function ResumenEmpleado({ mes, dias, cargando, asistencias }: Props) {
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {kpis.map((kpi, i) =>
-          cargando ? (
-            <Skeleton key={kpi.titulo} className="h-20 rounded-xl" />
-          ) : (
-            <TarjetaKpi key={kpi.titulo} posicion={i} {...kpi} />
-          ),
-        )}
-      </section>
+      <MetricasDesplegables
+        id="resumen-empleado"
+        titulo="Métricas del mes"
+        resumen={[
+          { titulo: 'Asistencia', etiqueta: 'de asistencia' },
+          { titulo: 'Faltas', etiqueta: 'faltas', estado: 'falta' as const },
+          { titulo: 'Retardos', etiqueta: 'retardos', estado: 'retardo' as const },
+          { titulo: 'Horas extra', etiqueta: 'de tiempo extra', estado: 'permiso' as const },
+        ].map(({ titulo, etiqueta, estado }) => {
+          const kpi = kpis.find((k) => k.titulo === titulo)!
+          // Sin minutos extra el valor es "0 min": se trata como cero para dejarlo gris.
+          const valor = cargando ? '—' : kpi.valor === '0 min' ? 0 : kpi.valor
+          return estado
+            ? { valor, etiqueta, icono: kpi.icono, tono: ESTADOS[estado].badge }
+            : { valor, etiqueta }
+        })}
+      >
+        <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4 lg:grid-cols-7">
+          {kpis.map((kpi, i) =>
+            cargando ? (
+              <Skeleton key={kpi.titulo} className="h-16 rounded-none" />
+            ) : (
+              <TarjetaKpi key={kpi.titulo} posicion={i} {...kpi} />
+            ),
+          )}
+        </section>
+      </MetricasDesplegables>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section style={retrasoEscalonado(3)} className={cn('rounded-xl border bg-card p-4', ENTRADA)}>
+        <section style={retrasoEscalonado(3)} className={cn('rounded-lg border bg-card p-4', ENTRADA)}>
           <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
             <ChartPieIcon className={cn('size-4', COLOR_SECCION.indicadores.texto)} />
             <span className="first-letter:uppercase">Distribución de {nombreMes}</span>

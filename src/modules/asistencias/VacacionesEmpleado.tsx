@@ -18,9 +18,11 @@ import { fechaDesdeClave } from './formatHora'
 import type { Vacaciones } from './types'
 import Ayuda from '@/components/Ayuda'
 import Cifra from '@/components/Cifra'
-import { ELEVAR_AL_PASAR, ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
+import MetricasDesplegables from '@/components/MetricasDesplegables'
+import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 const fecha = (clave: string) => format(fechaDesdeClave(clave), "d 'de' MMMM yyyy", { locale: es })
 const pesos = (monto: number) => monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })
@@ -35,19 +37,27 @@ function antiguedadEnTexto({ anios, meses, dias: d }: Vacaciones['antiguedad']) 
   return partes.join(', ')
 }
 
-function Tarjeta({ titulo, valor, detalle, icono: Icono, posicion }: { titulo: string; valor: string; detalle: ReactNode; icono: LucideIcon; posicion: number }) {
+function Tarjeta({
+  titulo,
+  valor,
+  detalle,
+  icono: Icono,
+  posicion,
+}: {
+  titulo: string
+  valor: string
+  detalle: ReactNode
+  icono: LucideIcon
+  posicion: number
+}) {
   return (
-    <div style={retrasoEscalonado(posicion)} className={cn('flex items-start gap-3 rounded-xl border bg-card p-3 sm:p-4', ENTRADA, ELEVAR_AL_PASAR)}>
-      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg sm:size-10', COLOR_SECCION.indicadores.suave)}>
-        <Icono className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <p>
-          <Cifra valor={valor} className="text-2xl sm:text-3xl" />
-        </p>
-        <p className="text-xs font-medium">{titulo}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{detalle}</p>
-      </div>
+    <div style={retrasoEscalonado(posicion)} className={cn('flex flex-col gap-1 bg-card px-4 py-3', ENTRADA)}>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Icono className="size-3.5 shrink-0" />
+        {titulo}
+      </p>
+      <Cifra valor={valor} className="text-2xl font-semibold" />
+      <p className="text-xs text-muted-foreground">{detalle}</p>
     </div>
   )
 }
@@ -67,7 +77,7 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
       .catch((err: Error) => setError(err.message))
   }, [uuid])
 
-  if (error) return <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">{error}</p>
+  if (error) return <ErrorDeCarga mensaje={error} que="las vacaciones" />
   if (!datos) {
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -83,46 +93,68 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
 
   return (
     <div className="space-y-4">
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tarjeta
-          posicion={0}
-          icono={HourglassIcon}
-          titulo="Antigüedad"
-          valor={String(datos.antiguedad.anios ? `${datos.antiguedad.anios} ${datos.antiguedad.anios === 1 ? 'año' : 'años'}` : `${datos.antiguedad.meses} meses`)}
-          detalle={`${antiguedadEnTexto(datos.antiguedad)} · desde el ${fecha(datos.ingreso)}`}
-        />
-        <Tarjeta
-          posicion={1}
-          icono={PalmtreeIcon}
-          titulo={periodoActual ? `Vacaciones de su año ${periodoActual.anioDeServicio}` : 'Vacaciones'}
-          valor={periodoActual ? dias(periodoActual.dias) : 'Aún no'}
-          detalle={
-            periodoActual
-              ? `Las ganó el ${fecha(periodoActual.aniversario)}`
-              : `Las gana al cumplir 1 año: ${fecha(siguiente.aniversario)}`
-          }
-        />
-        <Tarjeta
-          posicion={2}
-          icono={CalendarHeartIcon}
-          titulo="Acumuladas del año en curso"
-          valor={dias(datos.proporcionales)}
-          detalle={`De ${siguiente.dias} días que gana el ${fecha(siguiente.aniversario)} (faltan ${siguiente.faltanDias} días)`}
-        />
-        <Tarjeta
-          posicion={3}
-          icono={BadgePercentIcon}
-          titulo={`Prima vacacional (${prima.porcentaje}%)`}
-          valor={montos ? pesos(montos.primaVacacional) : dias(prima.diasDeSalario)}
-          detalle={
-            montos
-              ? `${dias(prima.diasDeSalario)} de salario sobre ${dias(diasDelPeriodo)}`
-              : datos.puedeVerSalario
-                ? `De salario. Captura su salario diario en Trabajadores → Información personal para verla en pesos.`
-                : `Equivale a ${dias(prima.diasDeSalario)} de salario`
-          }
-        />
-      </section>
+      <MetricasDesplegables
+        id="vacaciones"
+        titulo="Métricas de vacaciones"
+        resumen={[
+          {
+            valor: periodoActual ? dias(periodoActual.dias) : 'Aún no',
+            etiqueta: 'de vacaciones',
+          },
+          { valor: dias(datos.proporcionales), etiqueta: 'acumuladas' },
+          {
+            valor: datos.antiguedad.anios
+              ? `${datos.antiguedad.anios} ${datos.antiguedad.anios === 1 ? 'año' : 'años'}`
+              : `${datos.antiguedad.meses} meses`,
+            etiqueta: 'de antigüedad',
+          },
+        ]}
+      >
+        <section className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <Tarjeta
+            posicion={0}
+            icono={HourglassIcon}
+            titulo="Antigüedad"
+            valor={String(
+              datos.antiguedad.anios
+                ? `${datos.antiguedad.anios} ${datos.antiguedad.anios === 1 ? 'año' : 'años'}`
+                : `${datos.antiguedad.meses} meses`,
+            )}
+            detalle={`${antiguedadEnTexto(datos.antiguedad)} · desde el ${fecha(datos.ingreso)}`}
+          />
+          <Tarjeta
+            posicion={1}
+            icono={PalmtreeIcon}
+            titulo={periodoActual ? `Vacaciones de su año ${periodoActual.anioDeServicio}` : 'Vacaciones'}
+            valor={periodoActual ? dias(periodoActual.dias) : 'Aún no'}
+            detalle={
+              periodoActual
+                ? `Las ganó el ${fecha(periodoActual.aniversario)}`
+                : `Las gana al cumplir 1 año: ${fecha(siguiente.aniversario)}`
+            }
+          />
+          <Tarjeta
+            posicion={2}
+            icono={CalendarHeartIcon}
+            titulo="Acumuladas del año en curso"
+            valor={dias(datos.proporcionales)}
+            detalle={`De ${siguiente.dias} días que gana el ${fecha(siguiente.aniversario)} (faltan ${siguiente.faltanDias} días)`}
+          />
+          <Tarjeta
+            posicion={3}
+            icono={BadgePercentIcon}
+            titulo={`Prima vacacional (${prima.porcentaje}%)`}
+            valor={montos ? pesos(montos.primaVacacional) : dias(prima.diasDeSalario)}
+            detalle={
+              montos
+                ? `${dias(prima.diasDeSalario)} de salario sobre ${dias(diasDelPeriodo)}`
+                : datos.puedeVerSalario
+                  ? `De salario. Captura su salario diario en Trabajadores → Información personal para verla en pesos.`
+                  : `Equivale a ${dias(prima.diasDeSalario)} de salario`
+            }
+          />
+        </section>
+      </MetricasDesplegables>
 
       <PeriodosVacaciones uuid={uuid} datos={datos} onCambio={onCambio} />
 
@@ -159,8 +191,8 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
       )}
 
       {montos && (
-        <section className={cn('rounded-xl border bg-card p-4', ENTRADA)}>
-          <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <section className={cn('rounded-lg border bg-card p-4', ENTRADA)}>
+          <h2 className="mb-3 text-[0.8125rem] font-semibold">
             Cálculo {periodoActual ? `de su año ${periodoActual.anioDeServicio}` : 'proporcional'}
           </h2>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
@@ -180,7 +212,7 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
         </section>
       )}
 
-      <section className={cn('rounded-xl border bg-card p-4 text-sm', ENTRADA)}>
+      <section className={cn('rounded-lg border bg-card p-4 text-sm', ENTRADA)}>
         <h2 className="mb-2 flex items-center gap-2 font-semibold">
           <ScaleIcon className={cn('size-4', COLOR_SECCION.indicadores.texto)} />
           Cómo se calcula

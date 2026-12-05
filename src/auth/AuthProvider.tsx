@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { AuthContext, type Perfil } from './auth-context'
 import { crearAbility } from './permisos'
 
-type PerfilCargado = { usuarioId: string; perfil: Perfil | null; error: string | null }
+/** sinAcceso: el backend negó el acceso (403). Si es false con error, fue falla de conexión y se puede reintentar. */
+type PerfilCargado = { usuarioId: string; perfil: Perfil | null; error: string | null; sinAcceso: boolean }
 
 /** Al regresar a la ventana, los permisos se vuelven a pedir como máximo una vez cada 10 segundos. */
 const ESPERA_MINIMA_MS = 10_000
@@ -74,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Si nada cambió se conserva el anterior, para no volver a dibujar toda la app.
           anterior?.usuarioId === usuarioId && JSON.stringify(anterior.perfil) === JSON.stringify(perfil)
             ? anterior
-            : { usuarioId, perfil, error: null },
+            : { usuarioId, perfil, error: null, sinAcceso: false },
         )
       })
       .catch((err: Error) => {
@@ -84,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // servidor caído) no debe sacarlo si ya tenía permisos cargados.
           const perdioElAcceso = err instanceof ErrorApi && err.status === 403
           if (!perdioElAcceso && anterior?.usuarioId === usuarioId && anterior.perfil) return anterior
-          return { usuarioId, perfil: null, error: err.message }
+          return { usuarioId, perfil: null, error: err.message, sinAcceso: perdioElAcceso }
         })
       })
 
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         perfil,
         errorPerfil: actual?.error ?? null,
+        sinAcceso: actual?.sinAcceso ?? false,
         cargando: cargandoSesion || (Boolean(usuarioId) && !actual),
         mostrarBienvenida,
         cerrarBienvenida,

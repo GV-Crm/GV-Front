@@ -5,7 +5,6 @@ import {
   ArrowDownUpIcon,
   CalendarDaysIcon,
   Loader2Icon,
-  ScanFaceIcon,
   SearchIcon,
   TriangleAlertIcon,
   UserCogIcon,
@@ -31,12 +30,12 @@ import Avatar from '@/components/Avatar'
 import EncabezadoPagina from '@/components/EncabezadoPagina'
 import Segmentos from '@/components/Segmentos'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { conTransicion } from '@/lib/transicion'
 import { sinAcentos } from '@/lib/texto'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 type Filtro = 'activos' | 'bajas' | 'todos'
 
@@ -59,7 +58,7 @@ const ORDENES: { id: Orden; nombre: string }[] = [
 type FiltroIngreso = string
 
 const CLASES_SELECT =
-  'h-9 min-w-0 rounded-lg border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
+  'h-8 min-w-0 rounded-md border border-input bg-card px-2 text-[0.8125rem] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30'
 
 /** Ordena por `orden`; los que no tienen fecha de ingreso van al final, y los empates por nombre. */
 function comparar(orden: Orden) {
@@ -127,62 +126,60 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
     <li
       // Nombre único por fila: con él, la fila se desliza a su nuevo lugar al filtrar (ver src/lib/transicion.ts).
       style={{ ...retrasoEscalonado(posicion), viewTransitionName: `trabajador-${empleado.Uuid}` }}
-      className={cn(ENTRADA, !empleado.Activo && 'bg-muted/30')}>
-      <div className="flex items-center gap-3 p-3 sm:px-4">
-        <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className={cn(COLOR_SECCION.personas.suave, !empleado.Activo && 'grayscale')} />
+      className={cn(ENTRADA, !empleado.Activo && 'bg-muted/20')}>
+      <div className="group flex min-h-11 items-center gap-3 px-3 py-1.5">
+        <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className={cn('size-6 text-[0.625rem]', !empleado.Activo && 'grayscale')} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate font-medium">{empleado.Nombre}</p>
-            <EstatusBadge activo={empleado.Activo} />
+            <p className="truncate text-[0.8125rem] font-medium">{empleado.Nombre}</p>
+            {!empleado.Activo && <EstatusBadge activo={false} />}
           </div>
-          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-            {empleado.Area?.trim() || 'Sin área'}
-            <span aria-hidden>·</span>
-            <CalendarDaysIcon className="size-3" />
-            {fechaIngreso(empleado.Ingreso)}
-            <span aria-hidden>·</span>
-            <ScanFaceIcon className="size-3" />
-            <span title="ID en el checador" className="font-mono">
-              {empleado.PinChecador}
-            </span>
-          </p>
-          {hoy && <AsistenciaHoy dia={hoy} className="mt-0.5" />}
+          {/* En el celular el área y el estado de hoy van debajo del nombre. */}
+          <p className="truncate text-xs text-muted-foreground md:hidden">{empleado.Area?.trim() || 'Sin área'}</p>
+          {hoy && <AsistenciaHoy dia={hoy} className="md:hidden" />}
         </div>
-        <SiPuede accion="gestionar" recurso="DatosPersonales">
-          <DatosPersonalesTrabajador empleado={empleado} />
-        </SiPuede>
-        <SiPuede accion="editar" recurso="Horario">
-          <HorarioTrabajador uuid={empleado.Uuid} nombre={empleado.Nombre} ingreso={empleado.Ingreso} variante="icono" />
-        </SiPuede>
-        <SiPuede accion="editar" recurso="Empleado">
-          <EditarTrabajador empleado={empleado} areas={areas} onAreaCreada={onAreaCreada} onCambio={onCambio} hoy={hoy} />
-        </SiPuede>
-        {puedeDarDeBaja && !confirmando && (
-          // En el celular solo el ícono; en pantallas grandes, ícono y texto.
-          <Button
-            variant={darDeBaja ? 'destructive' : 'outline'}
-            aria-label={`${textoAccion} a ${empleado.Nombre}`}
-            title={textoAccion}
-            onClick={() => setConfirmando(true)}
-          >
-            <IconoAccion data-icon="inline-start" />
-            <span className="hidden sm:inline">{textoAccion}</span>
-          </Button>
-        )}
+        <span className="hidden w-36 truncate text-[0.8125rem] text-muted-foreground md:block">{empleado.Area?.trim() || 'Sin área'}</span>
+        <span className="hidden w-28 text-[0.8125rem] text-muted-foreground tabular-nums lg:block">{fechaIngreso(empleado.Ingreso)}</span>
+        <span className="hidden w-16 text-[0.8125rem] text-muted-foreground tabular-nums lg:block" title="ID en el checador">
+          {empleado.PinChecador}
+        </span>
+        <span className="hidden w-40 md:block">{hoy && <AsistenciaHoy dia={hoy} compacto />}</span>
+        {/* Acciones: discretas y, en pantallas grandes, visibles al pasar el mouse por la fila. */}
+        <div className="flex shrink-0 items-center gap-0.5 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+          <SiPuede accion="gestionar" recurso="DatosPersonales">
+            <DatosPersonalesTrabajador empleado={empleado} />
+          </SiPuede>
+          <SiPuede accion="editar" recurso="Horario">
+            <HorarioTrabajador uuid={empleado.Uuid} nombre={empleado.Nombre} ingreso={empleado.Ingreso} variante="icono" />
+          </SiPuede>
+          <SiPuede accion="editar" recurso="Empleado">
+            <EditarTrabajador empleado={empleado} areas={areas} onAreaCreada={onAreaCreada} onCambio={onCambio} hoy={hoy} />
+          </SiPuede>
+          {puedeDarDeBaja && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className={cn('text-muted-foreground', darDeBaja && 'hover:bg-destructive/10 hover:text-destructive')}
+              aria-label={`${textoAccion} a ${empleado.Nombre}`}
+              title={textoAccion}
+              aria-expanded={confirmando}
+              onClick={() => setConfirmando((v) => !v)}
+            >
+              <IconoAccion />
+            </Button>
+          )}
+        </div>
       </div>
 
       {confirmando && (
         <div
           className={cn(
-            'mx-3 mb-3 rounded-lg border p-3 sm:ml-16',
-            darDeBaja
-              ? 'border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10'
-              : 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+            'mx-3 mb-3 rounded-lg border bg-muted/40 p-3 sm:ml-12',
             ENTRADA,
           )}
         >
           <p className="flex items-center gap-2 text-sm font-medium">
-            <TriangleAlertIcon className={cn('size-4', darDeBaja ? 'text-red-700' : 'text-emerald-600')} />
+            <TriangleAlertIcon className={cn('size-4', darDeBaja ? 'text-destructive' : 'text-muted-foreground')} />
             ¿{textoAccion} a {empleado.Nombre}?
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -191,12 +188,13 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
               : 'Volverá a contar en asistencias. Los días laborales sin registro mientras estuvo de baja contarán como faltas.'}
           </p>
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="ghost" disabled={enviando} onClick={() => setConfirmando(false)}>
+            <Button variant="ghost" size="sm" disabled={enviando} onClick={() => setConfirmando(false)}>
               Cancelar
             </Button>
             <Button
+              size="sm"
               disabled={enviando}
-              className={darDeBaja ? 'bg-red-700 text-white hover:bg-red-800' : 'bg-emerald-700 text-white hover:bg-emerald-800'}
+              className={darDeBaja ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
               onClick={confirmar}
             >
               {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <IconoAccion data-icon="inline-start" />}
@@ -282,7 +280,7 @@ function TrabajadoresPage() {
     conTransicion(() => setEmpleados((lista) => lista.map((e) => (e.Uuid === actualizado.Uuid ? actualizado : e))))
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <EncabezadoPagina
         icono={UserCogIcon}
         titulo="Trabajadores"
@@ -313,26 +311,13 @@ function TrabajadoresPage() {
         }
       />
 
-      {!cargando && !error && (
-        <div className={cn('flex flex-wrap gap-2 text-sm', ENTRADA)}>
-          <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 font-medium', COLOR_SECCION.indicadores.suave)}>
-            <UserRoundCheckIcon className="size-4" />
-            {activos} activos
-          </span>
-          <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 font-medium text-muted-foreground">
-            <UserMinusIcon className="size-4" />
-            {empleados.length - activos} de baja
-          </span>
-        </div>
-      )}
-
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="relative sm:w-64">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nombre o ID del checador"
-              className="h-9 bg-card pl-8"
+              placeholder="Buscar por nombre o ID"
+              className="h-8 pl-8 text-[0.8125rem]"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
             />
@@ -340,7 +325,7 @@ function TrabajadoresPage() {
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <label className="relative flex items-center">
               <span className="sr-only">Ordenar por</span>
-              <ArrowDownUpIcon className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
+              <ArrowDownUpIcon className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
               <select
                 title="Ordenar por"
                 className={cn(CLASES_SELECT, 'w-full pl-8')}
@@ -360,7 +345,7 @@ function TrabajadoresPage() {
             </label>
             <label className="relative flex items-center">
               <span className="sr-only">Fecha de ingreso</span>
-              <CalendarDaysIcon className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
+              <CalendarDaysIcon className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
               <select
                 title="Cuándo ingresó"
                 className={cn(CLASES_SELECT, 'w-full pl-8', filtroIngreso && 'border-primary/50 text-primary')}
@@ -382,22 +367,26 @@ function TrabajadoresPage() {
             </label>
           </div>
         </div>
-        <Segmentos etiqueta="Filtrar" opciones={FILTROS} valor={filtro} onCambio={(valor) => conTransicion(() => setFiltro(valor))} className="w-full sm:w-fit" />
+        <Segmentos
+          etiqueta="Filtrar"
+          opciones={FILTROS.map((f) => ({
+            ...f,
+            nombre: cargando ? f.nombre : `${f.nombre} ${f.id === 'activos' ? activos : f.id === 'bajas' ? empleados.length - activos : empleados.length}`,
+          }))}
+          valor={filtro} onCambio={(valor) => conTransicion(() => setFiltro(valor))} className="w-full sm:w-fit" />
       </div>
 
       {cargando ? (
-        <div className="space-y-2 rounded-xl border bg-card p-3">
+        <div className="space-y-2 rounded-lg border bg-card p-3">
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
       ) : error ? (
-        <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">{error}</p>
+        <ErrorDeCarga mensaje={error} que="la lista de trabajadores" />
       ) : visibles.length === 0 ? (
-        <div className={cn('flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center', ENTRADA)}>
-          <span className="rounded-full bg-muted p-3">
-            <UsersIcon className="size-6 text-muted-foreground" />
-          </span>
+        <div className={cn('flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-12 text-center', ENTRADA)}>
+          <UsersIcon className="size-5 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">No hay trabajadores con ese filtro.</p>
           {(busqueda || filtroIngreso) && (
             <Button
@@ -413,7 +402,16 @@ function TrabajadoresPage() {
           )}
         </div>
       ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <div className="hidden h-8 items-center gap-3 border-b bg-muted/40 px-3 text-xs text-muted-foreground md:flex">
+            <span className="flex-1 pl-9">Nombre</span>
+            <span className="w-36">Área</span>
+            <span className="hidden w-28 lg:block">Ingreso</span>
+            <span className="hidden w-16 lg:block">ID</span>
+            <span className="w-40">Hoy</span>
+            <span className="w-[7.5rem]" />
+          </div>
+        <ul className="divide-y">
           {visibles.map((e, i) => (
             <FilaTrabajador
               key={e.Uuid}
@@ -426,6 +424,7 @@ function TrabajadoresPage() {
             />
           ))}
         </ul>
+        </div>
       )}
     </div>
   )

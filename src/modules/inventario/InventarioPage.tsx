@@ -13,7 +13,7 @@ function InventarioPage() {
 
       <div
         style={retrasoEscalonado(1)}
-        className={cn('flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-16 text-center', ENTRADA)}
+        className={cn('flex flex-col items-center gap-3 rounded-lg border border-dashed bg-card px-6 py-16 text-center', ENTRADA)}
       >
         <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary motion-safe:animate-pulse">
           <HammerIcon className="size-6" />

@@ -19,6 +19,8 @@ export type AuthState = {
   /** Rol del usuario; `null` si no tiene sesión o el backend le negó el acceso (ver `errorPerfil`). */
   perfil: Perfil | null
   errorPerfil: string | null
+  /** true si el backend negó el acceso (403); false si el perfil no cargó por una falla de conexión. */
+  sinAcceso: boolean
   cargando: boolean
   /** true justo después de iniciar sesión (no al recargar): se muestra la pantalla de bienvenida. */
   mostrarBienvenida: boolean

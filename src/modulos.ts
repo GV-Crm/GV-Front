@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Package,
   ScanFaceIcon,
+  Settings2Icon,
   ShieldCheckIcon,
   UserCogIcon,
   UserRoundIcon,
@@ -15,6 +16,7 @@ import {
 import type { Accion, AppAbility, Recurso } from '@/auth/permisos'
 import AsistenciasModulo from '@/modules/asistencias/AsistenciasModulo'
 import ChecadorPage from '@/modules/checador/ChecadorPage'
+import ConfiguracionPage from '@/modules/configuracion/ConfiguracionPage'
 import EmpresaPage from '@/modules/empresa/EmpresaPage'
 import FinanzasPage from '@/modules/finanzas/FinanzasPage'
 import InventarioPage from '@/modules/inventario/InventarioPage'
@@ -128,6 +130,13 @@ export const MODULOS: Modulo[] = [
     icono: UserRoundIcon,
     seccion: 'Mi cuenta',
     pagina: PerfilPage,
+  },
+  {
+    nombre: 'Configuración',
+    ruta: '/configuracion',
+    icono: Settings2Icon,
+    seccion: 'Mi cuenta',
+    pagina: ConfiguracionPage,
   },
 ]
 

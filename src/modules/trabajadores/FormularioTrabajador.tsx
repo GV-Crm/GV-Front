@@ -8,6 +8,7 @@ import SelectorArea from './SelectorArea'
 import { usePuede } from '@/auth/permisos'
 import type { Empleado } from '@/modules/asistencias/types'
 import { claveFecha } from '@/modules/asistencias/formatHora'
+import { Campo } from '@/components/Campo'
 import Desplegable from '@/components/Desplegable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,7 +79,7 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
 
   return (
     <Sheet open={abierto} onOpenChange={cambiarAbierto}>
-      <SheetTrigger render={<Button size="lg" />}>
+      <SheetTrigger render={<Button size="sm" />}>
         <UserPlusIcon data-icon="inline-start" />
         Nuevo trabajador
       </SheetTrigger>
@@ -88,20 +89,19 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
           <div className="flex h-full flex-col">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                <CircleCheckIcon className="size-5 text-emerald-600" />
+                <CircleCheckIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
                 Trabajador dado de alta
               </SheetTitle>
               <SheetDescription>{creado.Nombre}</SheetDescription>
             </SheetHeader>
-            <div className="flex flex-1 flex-col gap-3 px-4">
+            <div className="flex flex-1 flex-col gap-3 px-5 py-4">
               <PinChecador pin={creado.PinChecador} />
-              <p className="text-sm text-muted-foreground">
-                En el checador, crea el usuario con este ID y registra ahí su rostro o huella. Así sus marcas se
-                asocian a este trabajador.
+              <p className="text-[0.8125rem] text-muted-foreground">
+                Crea en el checador un usuario con este ID y registra su rostro o huella.
               </p>
             </div>
             <SheetFooter>
-              <Button size="lg" onClick={() => cambiarAbierto(false)}>
+              <Button onClick={() => cambiarAbierto(false)}>
                 Listo
               </Button>
             </SheetFooter>
@@ -110,43 +110,37 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
           <form onSubmit={handleSubmit} className="flex h-full flex-col">
             <SheetHeader>
               <SheetTitle>Nuevo trabajador</SheetTitle>
-              <SheetDescription>Se dará de alta como activo y empezará a contar en asistencias.</SheetDescription>
+              <SheetDescription>Empieza a contar en asistencias desde su fecha de ingreso.</SheetDescription>
             </SheetHeader>
 
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Nombre completo
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+              <Campo etiqueta="Nombre completo">
                 <Input required maxLength={120} autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} />
-              </label>
-
-              <div className="flex flex-col gap-1.5 text-sm font-medium">
-                Área
-                <SelectorArea areas={areas} valor={area} onCambio={setArea} onAreaCreada={onAreaCreada} disabled={enviando} />
+              </Campo>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Campo etiqueta="Área" como="div">
+                  <SelectorArea areas={areas} valor={area} onCambio={setArea} onAreaCreada={onAreaCreada} disabled={enviando} />
+                </Campo>
+                <Campo etiqueta="Fecha de ingreso" ayuda="Desde aquí cuentan sus faltas">
+                  <Input type="date" required value={ingreso} onChange={(e) => setIngreso(e.target.value)} />
+                </Campo>
               </div>
 
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Fecha de ingreso
-                <Input type="date" required value={ingreso} onChange={(e) => setIngreso(e.target.value)} />
-                <span className="text-xs font-normal text-muted-foreground">
-                  Desde esta fecha se cuentan sus faltas (de lunes a viernes).
-                </span>
-              </label>
-
               {puedeDatosPersonales && (
-                <Desplegable titulo="Datos personales" icono={IdCardIcon} resumen="Opcional · CURP, RFC, NSS, contacto y emergencias">
+                <Desplegable titulo="Datos personales" icono={IdCardIcon} resumen="Opcional">
                   <CamposDatosPersonales valor={datosPersonales} onCambio={setDatosPersonales} disabled={enviando} />
                 </Desplegable>
               )}
 
               {error && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-[0.8125rem] text-destructive">
                   {error}
                 </p>
               )}
             </div>
 
             <SheetFooter>
-              <Button type="submit" size="lg" disabled={enviando}>
+              <Button type="submit" disabled={enviando}>
                 {enviando && <Loader2Icon data-icon="inline-start" className="animate-spin" />}
                 {enviando ? 'Guardando…' : 'Dar de alta'}
               </Button>

@@ -9,7 +9,8 @@ export type RolConPermisos = { rol: string; permisos: Permiso[]; bloqueado: stri
 
 /**
  * `Avatar` es la URL de su foto de perfil (o null si usa sus iniciales).
- * `bloqueado` / `contrasenaBloqueada`: por qué no se le puede cambiar el rol / la contraseña (null = sí se puede).
+ * `bloqueado` / `nombreBloqueado` / `contrasenaBloqueada`: por qué no se le puede cambiar el rol / el nombre /
+ * la contraseña (null = sí se puede).
  */
 export type Cuenta = {
   id: number
@@ -18,6 +19,8 @@ export type Cuenta = {
   Rol: string
   Avatar: string | null
   bloqueado: string | null
+  /** Opcional: un backend anterior no lo manda (entonces el nombre no se puede editar aquí). */
+  nombreBloqueado?: string | null
   contrasenaBloqueada: string | null
 }
 
@@ -52,5 +55,10 @@ export function cambiarContrasena(id: number, contrasena: string): Promise<{ ok:
 }
 
 export function cambiarRolDeCuenta(id: number, rol: string): Promise<Cuenta> {
-  return pedirJson(`/api/cuentas/${id}`, { method: 'PATCH', body: { Rol: rol } })
+  return editarCuenta(id, { Rol: rol })
+}
+
+/** Cambia el nombre y/o el área. Si el área no existe, el backend la crea (sin permisos). */
+export function editarCuenta(id: number, cambios: { Nombre?: string; Rol?: string }): Promise<Cuenta> {
+  return pedirJson(`/api/cuentas/${id}`, { method: 'PATCH', body: cambios })
 }

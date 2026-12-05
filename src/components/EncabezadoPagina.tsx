@@ -1,29 +1,45 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { cn } from 'cn'
-import { ENTRADA } from '@/lib/animaciones'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import { ChevronRightIcon, type LucideIcon } from 'lucide-react'
+import { useBarraSuperior } from '@/lib/barra-superior'
 
 type Props = {
-  icono: LucideIcon
+  icono?: LucideIcon
   titulo: string
-  /** Botones a la derecha (en móvil quedan abajo del título). */
+  /** Botones a la derecha de la barra de arriba. Úsalos compactos (size="sm"). */
   acciones?: ReactNode
+  /** Pantalla de la que viene (ruta de navegación): "Asistencias › Carlos Mendez". Sirve para regresar. */
+  padre?: { titulo: string; ruta: string }
 }
 
-/** Título de una pantalla con su ícono. Todos los módulos usan el mismo color (el principal). */
-function EncabezadoPagina({ icono: Icono, titulo, acciones }: Props) {
-  return (
-    // La línea de abajo separa el título del contenido de la pantalla.
-    <header className={cn('flex flex-wrap items-center justify-between gap-3 border-b pb-5', ENTRADA)}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:size-11">
-          <Icono className="size-5" />
-        </span>
-        <h1 className="min-w-0 text-2xl font-bold sm:text-3xl">{titulo}</h1>
-      </div>
-      {acciones && <div className="flex shrink-0 flex-wrap items-center gap-2">{acciones}</div>}
-    </header>
+/**
+ * Título de la pantalla y sus acciones. Se dibuja dentro de la barra de arriba (junto al botón del menú),
+ * así no ocupa una franja propia. Si la barra no existe (p. ej. en una prueba), se dibuja en su lugar.
+ */
+function EncabezadoPagina({ icono: Icono, titulo, acciones, padre }: Props) {
+  const barra = useBarraSuperior()
+
+  const contenido = (
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      {Icono && <Icono className="hidden size-4 shrink-0 text-muted-foreground sm:block" />}
+      {padre && (
+        <>
+          <Link
+            to={padre.ruta}
+            className="shrink-0 rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {padre.titulo}
+          </Link>
+          <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
+        </>
+      )}
+      <h1 className="min-w-0 truncate text-sm font-semibold">{titulo}</h1>
+      {acciones && <div className="ml-auto flex shrink-0 items-center gap-1.5">{acciones}</div>}
+    </div>
   )
+
+  return barra ? createPortal(contenido, barra) : <header className="flex items-center gap-2">{contenido}</header>
 }
 
 export default EncabezadoPagina

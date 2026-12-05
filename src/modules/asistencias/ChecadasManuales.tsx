@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ClockPlusIcon, HandIcon, Loader2Icon, LogInIcon, LogOutIcon, TimerIcon, TimerOffIcon, Trash2Icon, type LucideIcon } from 'lucide-react'
 import { quitarChecadaManual, registrarChecadasManuales, type HorasManuales } from './api'
-import { formatHora, horaMas } from './formatHora'
+import { formatHora } from './formatHora'
 import type { ChecadaManual, DiaCalendario, TipoChecadaManual } from './types'
 import { usePuede } from '@/auth/permisos'
 import { Button } from '@/components/ui/button'
@@ -17,16 +17,16 @@ const TIPOS: { tipo: TipoChecadaManual; campo: keyof HorasManuales; nombre: stri
 ]
 const nombreTipo = (tipo: TipoChecadaManual) => TIPOS.find((t) => t.tipo === tipo)?.nombre ?? tipo
 
-/** El tiempo extra cuenta 10 min después de su hora de salida de ese día (igual que en el backend, jornada.ts). */
+/** El tiempo extra se abre a partir de su hora de salida de ese día y se cuenta desde ahí (igual que en el backend, jornada.ts). */
 function limiteExtra(dia: DiaCalendario) {
   if (dia.horario === null) return null
   const salida = dia.horario?.salida
-  if (salida) return horaMas(salida, 10).padStart(5, '0')
+  if (salida) return salida.padStart(5, '0')
   // Respuesta sin horario (backend anterior): horario general.
   const [a, m, d] = dia.fecha.split('-').map(Number)
   const semana = new Date(a, m - 1, d).getDay()
   if (semana === 0) return null
-  return semana === 6 ? '14:10' : '18:10'
+  return semana === 6 ? '14:00' : '18:00'
 }
 
 function FilaChecada({ checada, puedeQuitar, onQuitada }: { checada: ChecadaManual; puedeQuitar: boolean; onQuitada: () => void }) {
@@ -49,7 +49,7 @@ function FilaChecada({ checada, puedeQuitar, onQuitada }: { checada: ChecadaManu
 
   return (
     <li className="flex items-start gap-2 py-2">
-      <Icono className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
+      <Icono className="mt-0.5 size-4 shrink-0 text-foreground" />
       <div className="min-w-0 flex-1 text-sm">
         <p className="flex items-baseline justify-between gap-2">
           <span>{nombreTipo(checada.Tipo)}</span>
@@ -111,14 +111,14 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50/60 px-3 py-2 dark:border-sky-500/30 dark:bg-sky-500/10">
-      <p className="flex items-center gap-2 text-xs font-semibold text-sky-800 dark:text-sky-300">
+    <div className="space-y-2 rounded-lg border border-border bg-muted/40 px-3 py-2 dark:bg-muted/400/10">
+      <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <HandIcon className="size-4" />
         Checadas registradas a mano
       </p>
 
       {registradas.length > 0 ? (
-        <ul className="divide-y divide-sky-200/70 dark:divide-sky-500/20">
+        <ul className="divide-y divide-border">
           {registradas.map((c) => (
             <FilaChecada key={c.id} checada={c} puedeQuitar={puede} onQuitada={onCambio} />
           ))}
@@ -135,11 +135,11 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
       )}
 
       {puede && abierto && (
-        <form onSubmit={registrar} className="space-y-3 border-t border-sky-200 pt-3 dark:border-sky-500/30">
+        <form onSubmit={registrar} className="space-y-3 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">
             Llena solo las horas que el checador no registró (hora de México). El día se vuelve a calcular con ellas: asistencia,
             retardo, falta y tiempo extra.
-            {limite && ` El tiempo extra cuenta después de las ${limite}.`}
+            {limite && ` El tiempo extra se cuenta desde su hora de salida (${limite}); si terminó después de medianoche, pon la hora tal cual (ej. 00:30).`}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {disponibles.map((t) => (

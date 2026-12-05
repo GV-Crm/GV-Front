@@ -1,12 +1,11 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { CameraIcon, CheckIcon, Loader2Icon, PencilIcon, Trash2Icon } from 'lucide-react'
-import { cn } from 'cn'
+import { CameraIcon, CheckIcon, Loader2Icon, PencilIcon } from 'lucide-react'
 import { editarTrabajador, quitarFotoTrabajador, subirFotoTrabajador, type Area } from './api'
 import AsistenciaHoy from './AsistenciaHoy'
 import SelectorArea from './SelectorArea'
 import type { DiaCalendario, Empleado } from '@/modules/asistencias/types'
 import Avatar from '@/components/Avatar'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
+import { Campo } from '@/components/Campo'
 import { prepararFotoDePerfil } from '@/lib/imagen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -107,78 +106,69 @@ function EditarTrabajador({ empleado, areas, onAreaCreada, onCambio, hoy }: Prop
 
   return (
     <Dialog open={abierto} onOpenChange={cambiarAbierto}>
-      <DialogTrigger render={<Button variant="outline" size="icon" aria-label={`Editar a ${empleado.Nombre}`} title="Editar perfil" />}>
+      <DialogTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Editar a ${empleado.Nombre}`} title="Editar perfil" />}>
         <PencilIcon />
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-lg">
         <form onSubmit={guardar} className="flex min-h-0 flex-1 flex-col">
           <DialogHeader>
             <DialogTitle>Editar trabajador</DialogTitle>
             <DialogDescription>{empleado.Nombre}</DialogDescription>
           </DialogHeader>
 
-          <DialogBody className="grid content-start gap-5 sm:grid-cols-[13rem_1fr]">
-            {hoy && <AsistenciaHoy dia={hoy} className="rounded-lg border bg-muted/40 px-3 py-2 sm:col-span-2" />}
-
-            {/* Izquierda: la foto (se guarda en cuanto se elige). */}
-            <div className="flex flex-col items-center gap-3 self-start rounded-xl border bg-muted/30 p-4 text-center">
+          <DialogBody className="flex flex-col gap-5">
+            {/* Foto: se guarda en cuanto se elige. A la derecha, cómo va hoy. */}
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => entradaFoto.current?.click()}
                 disabled={subiendoFoto}
                 aria-label="Cambiar foto"
-                className="group relative rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="group relative shrink-0 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className={cn('size-24 text-3xl', COLOR_SECCION.personas.suave)} />
+                <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className="size-14 text-lg" />
                 <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                  <CameraIcon className="size-5" />
+                  <CameraIcon className="size-4" />
                 </span>
                 {subiendoFoto && (
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/60">
-                    <Loader2Icon className="size-5 animate-spin text-primary" />
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-background/60">
+                    <Loader2Icon className="size-4 animate-spin text-primary" />
                   </span>
                 )}
               </button>
-              <div className="flex w-full flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
                 <Button type="button" variant="outline" size="sm" disabled={subiendoFoto} onClick={() => entradaFoto.current?.click()}>
                   <CameraIcon data-icon="inline-start" />
                   {empleado.Foto ? 'Cambiar foto' : 'Subir foto'}
                 </Button>
                 {empleado.Foto && (
-                  <Button type="button" variant="ghost" size="sm" disabled={subiendoFoto} onClick={quitarFoto}>
-                    <Trash2Icon data-icon="inline-start" />
-                    Quitar foto
+                  <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={subiendoFoto} onClick={quitarFoto}>
+                    Quitar
                   </Button>
                 )}
               </div>
+              {hoy && <AsistenciaHoy dia={hoy} className="hidden shrink-0 sm:flex" />}
               <input ref={entradaFoto} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={alElegirFoto} />
             </div>
 
-            {/* Derecha: los datos que se guardan con "Guardar cambios". */}
-            <div className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Nombre completo
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo etiqueta="Nombre completo" className="sm:col-span-2">
                 <Input required maxLength={120} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-              </label>
-
-              <div className="flex flex-col gap-1.5 text-sm font-medium">
-                Área
+              </Campo>
+              <Campo etiqueta="Área" como="div">
                 <SelectorArea areas={areas} valor={area} onCambio={setArea} onAreaCreada={onAreaCreada} disabled={guardando} />
-              </div>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Fecha de ingreso
+              </Campo>
+              <Campo etiqueta="Fecha de ingreso" ayuda="Desde aquí se cuentan sus faltas">
                 <Input type="date" required value={ingreso} onChange={(e) => setIngreso(e.target.value)} />
-                <span className="text-xs font-normal text-muted-foreground">Cambiarla afecta desde cuándo se cuentan sus faltas.</span>
-              </label>
-
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
+              </Campo>
             </div>
+
+            {error && (
+              <p role="alert" className="text-[0.8125rem] text-destructive">
+                {error}
+              </p>
+            )}
           </DialogBody>
 
           <DialogFooter>

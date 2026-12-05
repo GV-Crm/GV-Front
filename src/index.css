@@ -2,13 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
-@import "@fontsource-variable/bricolage-grotesque";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    /* Bricolage Grotesque: títulos de pantalla y cifras grandes (clase "font-heading"). Geist: todo lo demás. */
-    --font-heading: 'Bricolage Grotesque Variable', var(--font-sans);
+    /* Una sola familia (Geist) para todo; los títulos se distinguen por peso y tamaño, no por otra letra. */
+    --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -50,74 +49,85 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Fondo gris muy claro y tarjetas blancas para que cada sección se distinga; el color principal es azul marino (formal, de CRM empresarial). */
+/*
+ * Tema "Lienzo": inspirado en Linear. Predomina el blanco; el gris solo separa (menú, encabezados de tabla) y
+ * hay un único color de marca (índigo) para lo activo y las acciones principales. Los colores de estado
+ * (verde, ámbar, rojo) se usan en puntos y textos pequeños, nunca como fondos grandes.
+ *
+ *   Lienzo     #FFFFFF  contenido
+ *   Niebla     #F7F7F8  menú lateral, encabezados de tabla, hover
+ *   Línea      #E6E6EA  bordes y divisores
+ *   Tinta      #1D1E24  texto principal
+ *   Pizarra    #6B6F7B  texto secundario e íconos
+ *   Índigo     #4B55C8  marca: activo, botón principal, enlaces
+ */
 :root {
-    --background: oklch(0.984 0.003 247.858);
-    --foreground: oklch(0.145 0 0);
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.235 0.01 275);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.235 0.01 275);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.424 0.199 265.638);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.707 0.165 254.624);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(1 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.424 0.199 265.638);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0.014 254.604);
-    --sidebar-accent-foreground: oklch(0.379 0.146 265.522);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.707 0.165 254.624);
+    --popover-foreground: oklch(0.235 0.01 275);
+    --primary: oklch(0.5 0.17 275);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.975 0.002 286);
+    --secondary-foreground: oklch(0.235 0.01 275);
+    --muted: oklch(0.975 0.002 286);
+    --muted-foreground: oklch(0.54 0.015 275);
+    --accent: oklch(0.965 0.004 286);
+    --accent-foreground: oklch(0.235 0.01 275);
+    --destructive: oklch(0.56 0.19 25);
+    --border: oklch(0.925 0.005 286);
+    --input: oklch(0.905 0.006 286);
+    --ring: oklch(0.5 0.17 275 / 45%);
+    --chart-1: oklch(0.5 0.17 275);
+    --chart-2: oklch(0.7 0.1 275);
+    --chart-3: oklch(0.58 0.12 160);
+    --chart-4: oklch(0.72 0.13 75);
+    --chart-5: oklch(0.6 0.015 275);
+    --radius: 0.5rem;
+    --sidebar: oklch(0.982 0.002 286);
+    --sidebar-foreground: oklch(0.36 0.012 275);
+    --sidebar-primary: oklch(0.5 0.17 275);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.945 0.004 286);
+    --sidebar-accent-foreground: oklch(0.235 0.01 275);
+    --sidebar-border: oklch(0.925 0.005 286);
+    --sidebar-ring: oklch(0.5 0.17 275 / 45%);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.623 0.214 259.815);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.623 0.214 259.815);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.282 0.091 267.935);
-    --sidebar-accent-foreground: oklch(0.882 0.059 254.128);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: oklch(0.19 0.006 275);
+    --foreground: oklch(0.95 0.003 275);
+    --card: oklch(0.215 0.007 275);
+    --card-foreground: oklch(0.95 0.003 275);
+    --popover: oklch(0.235 0.008 275);
+    --popover-foreground: oklch(0.95 0.003 275);
+    --primary: oklch(0.66 0.14 275);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.26 0.008 275);
+    --secondary-foreground: oklch(0.95 0.003 275);
+    --muted: oklch(0.26 0.008 275);
+    --muted-foreground: oklch(0.7 0.012 275);
+    --accent: oklch(0.27 0.008 275);
+    --accent-foreground: oklch(0.95 0.003 275);
+    --destructive: oklch(0.68 0.17 25);
+    --border: oklch(1 0 0 / 9%);
+    --input: oklch(1 0 0 / 13%);
+    --ring: oklch(0.66 0.14 275 / 50%);
+    --chart-1: oklch(0.66 0.14 275);
+    --chart-2: oklch(0.5 0.1 275);
+    --chart-3: oklch(0.65 0.12 160);
+    --chart-4: oklch(0.75 0.13 75);
+    --chart-5: oklch(0.6 0.015 275);
+    --sidebar: oklch(0.17 0.006 275);
+    --sidebar-foreground: oklch(0.8 0.008 275);
+    --sidebar-primary: oklch(0.66 0.14 275);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.25 0.008 275);
+    --sidebar-accent-foreground: oklch(0.95 0.003 275);
+    --sidebar-border: oklch(1 0 0 / 8%);
+    --sidebar-ring: oklch(0.66 0.14 275 / 50%);
 }
 
 @layer base {
@@ -132,10 +142,13 @@
   html {
     @apply font-sans;
     }
-  /* Los títulos de pantalla usan la letra de cifras; los de sección se quedan en Geist. */
-  h1 {
-    font-family: var(--font-heading);
-    letter-spacing: -0.02em;
+  /* Títulos compactos, con el interletrado un poco cerrado (como en Linear). */
+  h1, h2, h3 {
+    letter-spacing: -0.011em;
+    }
+  body {
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
     }
 }
 
@@ -279,10 +292,10 @@
 .marca {
   font-family: var(--font-heading);
   /* Un poco más grande que los nombres de los módulos del menú (que miden 14 px). */
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
   line-height: 1.5rem;
   letter-spacing: -0.02em;
-  color: var(--foreground);
+  color: var(--muted-foreground);
   width: fit-content;
 }
 .marca-gv { font-weight: 800; }

@@ -79,7 +79,7 @@ function Bienvenida({ perfil, onTerminar }: { perfil: Perfil | null; onTerminar:
       onClick={saltar}
       onKeyDown={saltar}
       className={cn(
-        'bienvenida fixed inset-0 z-[100] flex cursor-pointer items-center justify-center overflow-hidden bg-white text-slate-950 outline-none',
+        'bienvenida fixed inset-0 z-[100] flex cursor-pointer items-center justify-center overflow-hidden bg-background text-foreground outline-none',
         saliendo && 'bienvenida-salida',
       )}
     >
@@ -88,10 +88,10 @@ function Bienvenida({ perfil, onTerminar }: { perfil: Perfil | null; onTerminar:
         <div className="flex flex-col items-center gap-4" aria-live="polite">
           <div className="flex gap-2">
             {[0, 1, 2].map((i) => (
-              <span key={i} style={despues(i * 150)} className="bienvenida-punto size-2.5 rounded-full bg-slate-950" />
+              <span key={i} style={despues(i * 150)} className="bienvenida-punto size-2.5 rounded-full bg-foreground" />
             ))}
           </div>
-          <p className="text-xs font-medium tracking-[0.3em] text-slate-400 uppercase">Entrando</p>
+          <p className="text-xs font-medium tracking-[0.3em] text-muted-foreground uppercase">Entrando</p>
         </div>
       ) : (
         <div className="flex max-w-5xl flex-col items-center px-6 text-center">
@@ -99,12 +99,12 @@ function Bienvenida({ perfil, onTerminar }: { perfil: Perfil | null; onTerminar:
           <div className="bienvenida-avatar relative mb-10 flex items-center justify-center">
             <span
               aria-hidden
-              className="bienvenida-arco absolute -inset-3 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,#0f172a_300deg,transparent_360deg)]"
+              className="bienvenida-arco absolute -inset-3 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,var(--foreground)_300deg,transparent_360deg)]"
             />
-            <Avatar nombre={nombre} foto={perfil.avatar} className="relative size-28 text-4xl shadow-2xl shadow-slate-900/15 sm:size-32 sm:text-5xl" />
+            <Avatar nombre={nombre} foto={perfil.avatar} className="relative size-28 text-4xl shadow-2xl shadow-black/15 sm:size-32 sm:text-5xl" />
           </div>
 
-          <p style={despues(350)} className="bienvenida-subir text-xs font-semibold tracking-[0.4em] text-slate-400 uppercase sm:text-sm">
+          <p style={despues(350)} className="bienvenida-subir text-xs font-semibold tracking-[0.4em] text-muted-foreground uppercase sm:text-sm">
             {saludoSegunLaHora()}
           </p>
 
@@ -123,16 +123,16 @@ function Bienvenida({ perfil, onTerminar }: { perfil: Perfil | null; onTerminar:
 
           <p
             style={despues(inicioRol)}
-            className="bienvenida-subir mt-6 rounded-full border border-slate-950 px-5 py-1.5 text-sm font-semibold sm:text-base"
+            className="bienvenida-subir mt-6 rounded-full border border-foreground px-5 py-1.5 text-sm font-semibold sm:text-base"
           >
             {perfil.rol}
           </p>
 
           <div className="mt-12 flex w-40 flex-col items-center gap-3">
-            <div className="h-px w-full overflow-hidden bg-slate-200">
-              <div style={despues(inicioLinea)} className="bienvenida-linea h-full origin-left bg-slate-950" />
+            <div className="h-px w-full overflow-hidden bg-border">
+              <div style={despues(inicioLinea)} className="bienvenida-linea h-full origin-left bg-foreground" />
             </div>
-            <p style={despues(inicioLinea)} className="bienvenida-subir text-xs whitespace-nowrap text-slate-400">
+            <p style={despues(inicioLinea)} className="bienvenida-subir text-xs whitespace-nowrap text-muted-foreground">
               Toca para entrar
             </p>
           </div>

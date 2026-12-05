@@ -10,6 +10,7 @@ import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import ErrorDeCarga from '@/components/ErrorDeCarga'
 
 type Campo = keyof DatosEmpresa
 
@@ -99,8 +100,8 @@ function Ficha({ empresa }: { empresa: EmpresaGuardada | null }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {SECCIONES.map((seccion, i) => (
-        <section key={seccion.titulo} style={retrasoEscalonado(i)} className={cn('rounded-xl border bg-card p-4 sm:p-5', ENTRADA)}>
-          <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{seccion.titulo}</h2>
+        <section key={seccion.titulo} style={retrasoEscalonado(i)} className={cn('rounded-lg border bg-card p-4 sm:p-5', ENTRADA)}>
+          <h2 className="mb-3 text-[0.8125rem] font-semibold">{seccion.titulo}</h2>
           <dl className="divide-y">
             {seccion.campos.map(({ campo, etiqueta, clave, porcentaje }) => {
               const guardado = empresa?.[campo]
@@ -109,7 +110,7 @@ function Ficha({ empresa }: { empresa: EmpresaGuardada | null }) {
                 <div key={campo} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-                    <dd className={cn('break-words whitespace-pre-line', clave && 'font-mono', !valor && 'text-muted-foreground italic')}>
+                    <dd className={cn('break-words whitespace-pre-line', clave && 'font-mono', !valor && 'font-sans text-muted-foreground')}>
                       {valor || 'Sin capturar'}
                     </dd>
                   </div>
@@ -148,8 +149,8 @@ function Formulario({ empresa, onGuardado, onCancelar }: PropsFormulario) {
     <form onSubmit={guardar} className="flex flex-col gap-4">
       <fieldset disabled={guardando} className="grid items-start gap-4 lg:grid-cols-2">
         {SECCIONES.map((seccion) => (
-          <section key={seccion.titulo} className={cn('flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5', ENTRADA)}>
-            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{seccion.titulo}</h2>
+          <section key={seccion.titulo} className={cn('flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5', ENTRADA)}>
+            <h2 className="text-[0.8125rem] font-semibold">{seccion.titulo}</h2>
             {seccion.campos.map(({ campo, etiqueta, ayuda, clave, largo, tipo, maximo, porcentaje }) => (
               <label key={campo} className="flex flex-col gap-1.5 text-sm font-medium">
                 {etiqueta}
@@ -159,7 +160,7 @@ function Formulario({ empresa, onGuardado, onCancelar }: PropsFormulario) {
                     maxLength={maximo}
                     value={form[campo]}
                     onChange={(e) => setForm({ ...form, [campo]: e.target.value })}
-                    className="w-full min-w-0 resize-y rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30"
+                    className="w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-1.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-[0.8125rem] dark:bg-input/30"
                   />
                 ) : (
                   <Input
@@ -228,7 +229,7 @@ function EmpresaPage() {
           !editando &&
           !cargando &&
           !error && (
-            <Button size="lg" onClick={() => setEditando(true)}>
+            <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
               <PencilIcon data-icon="inline-start" />
               Editar datos
             </Button>
@@ -242,7 +243,7 @@ function EmpresaPage() {
           <Skeleton className="h-80 rounded-xl" />
         </div>
       ) : error ? (
-        <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">{error}</p>
+        <ErrorDeCarga mensaje={error} que="los datos de la empresa" />
       ) : editando ? (
         <Formulario
           empresa={empresa}

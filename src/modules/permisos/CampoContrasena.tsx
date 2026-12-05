@@ -14,7 +14,7 @@ type Props = {
 function CampoContrasena({ etiqueta, valor, onCambio, autoFocus }: Props) {
   const [visible, setVisible] = useState(false)
   return (
-    <label className="flex flex-col gap-1.5 text-sm font-medium">
+    <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium">
       {etiqueta}
       <div className="relative">
         <Input
