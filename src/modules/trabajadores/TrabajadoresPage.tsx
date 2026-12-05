@@ -144,8 +144,8 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
           {empleado.PinChecador}
         </span>
         <span className="hidden w-40 md:block">{hoy && <AsistenciaHoy dia={hoy} compacto />}</span>
-        {/* Acciones: discretas y, en pantallas grandes, visibles al pasar el mouse por la fila. */}
-        <div className="flex shrink-0 items-center gap-0.5 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+        {/* Acciones siempre a la vista: datos personales, horario, editar y dar de baja. */}
+        <div className="flex shrink-0 items-center gap-0.5">
           <SiPuede accion="gestionar" recurso="DatosPersonales">
             <DatosPersonalesTrabajador empleado={empleado} />
           </SiPuede>
