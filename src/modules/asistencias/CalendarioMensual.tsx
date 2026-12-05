@@ -88,7 +88,7 @@ function CalendarioMensual({
             <button
               key={fecha}
               type="button"
-              title={justificacion ?? undefined}
+              title={estilo ? `${estilo.etiqueta}${justificacion ? `: ${justificacion}` : ''}` : undefined}
               aria-label={`${Number(fecha.slice(8))}${estilo ? `, ${estilo.etiqueta}` : ''}${justificacion ? `: ${justificacion}` : ''}`}
               onClick={() => onSeleccionar(fecha)}
               // Al abrir, los días brotan en diagonal (columna + fila); al cambiar de mes se desliza todo junto.
@@ -109,12 +109,12 @@ function CalendarioMensual({
                 >
                   {Number(fecha.slice(8))}
                 </span>
-                {estilo && <estilo.icono className={cn('hidden size-3.5 shrink-0 sm:block', estilo.texto)} />}
+                {estilo && <estilo.icono className={cn('hidden size-4 shrink-0 sm:block', estilo.texto)} />}
               </div>
 
               {estilo && <estilo.icono className={cn('mx-auto mt-0.5 size-3 shrink-0 sm:hidden', estilo.texto)} />}
 
-              {/* Entre sm y xl solo cabe una línea: el horario si lo hay, si no la etiqueta. */}
+              {/* El estado con su color. Entre sm y xl solo cabe una línea: el horario si lo hay, si no el estado. */}
               {estilo && (
                 <span
                   className={cn(
@@ -130,10 +130,6 @@ function CalendarioMensual({
                 <span className="mt-auto hidden truncate text-[0.625rem] text-muted-foreground tabular-nums sm:block xl:text-[0.6875rem]">
                   {horario}
                 </span>
-              )}
-              {/* El motivo solo cabe en pantallas grandes; en las demás se ve en el detalle del día. */}
-              {justificacion && (
-                <span className="mt-auto hidden truncate text-[0.6875rem] text-muted-foreground italic xl:block">{justificacion}</span>
               )}
             </button>
           )

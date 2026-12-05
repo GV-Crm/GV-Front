@@ -11,6 +11,7 @@ import { ENTRADA } from '@/lib/animaciones'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
+import Ayuda from '@/components/Ayuda'
 
 const textoDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
 
@@ -175,7 +176,7 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
     <form onSubmit={registrar} className="space-y-3">
       <Segmentos etiqueta="Cómo las pidió" opciones={MODOS} valor={modo} onCambio={cambiarModo} className="w-full" />
       <p className="text-xs text-muted-foreground">
-        Puede pedir hasta <span className="font-semibold text-foreground">{textoDias(maximo)}</span> (los que tiene disponibles).
+        Máximo <span className="font-semibold text-foreground">{textoDias(maximo)}</span>
       </p>
 
       {modo === 'seguidos' ? (
@@ -198,9 +199,6 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
-            Toca cada día que pidió. Los domingos y los días que ya tiene pedidos no se pueden elegir.
-          </p>
           <Calendar
             mode="multiple"
             locale={es}
@@ -296,7 +294,13 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className={cn('space-y-4 rounded-lg border bg-card p-4', ENTRADA)}>
-        <h2 className="text-[0.8125rem] font-semibold">Saldo de vacaciones</h2>
+        <h2 className="flex items-center gap-1 text-[0.8125rem] font-semibold">
+          Saldo de vacaciones
+          <Ayuda>
+            Ganadas: la suma de todos sus años cumplidos. Pedidas: todos los periodos registrados, incluidos los programados. No se
+            pueden pedir más días de los disponibles.
+          </Ayuda>
+        </h2>
         <dl className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-lg bg-muted/50 p-2">
             <dt className="text-xs text-muted-foreground">Ganadas</dt>
@@ -311,10 +315,6 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
             <dd className="text-xl font-bold tabular-nums">{disponibles}</dd>
           </div>
         </dl>
-        <p className="text-xs text-muted-foreground">
-          Ganadas: la suma de todos sus años cumplidos. Pedidas: todos los periodos registrados, incluidos los
-          programados. No se pueden pedir más días de los disponibles.
-        </p>
 
         {puedeGestionar ? (
           <div className="border-t pt-4">

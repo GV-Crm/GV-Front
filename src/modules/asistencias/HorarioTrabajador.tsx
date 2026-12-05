@@ -260,7 +260,13 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
 
   const disparador =
     variante === 'icono' ? (
-      <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Horario de ${nombre}`} title="Horario" />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground"
+        aria-label={`Horario de ${nombre}`}
+        title={horarioSemanal ? `Horario: ${resumenHorario(horarioSemanal)}` : 'Horario'}
+      />
     ) : (
       <button
         type="button"

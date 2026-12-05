@@ -149,7 +149,7 @@ function ResumenSemanal({
             )}
             {semana.incompletos > 0 && (
               <p className="text-xs text-muted-foreground">
-                {semana.incompletos === 1 ? '1 día no se cuenta' : `${semana.incompletos} días no se cuentan`}: le falta la entrada o la salida.
+                {semana.incompletos === 1 ? '1 día sin contar' : `${semana.incompletos} días sin contar`} (falta entrada o salida)
               </p>
             )}
           </div>

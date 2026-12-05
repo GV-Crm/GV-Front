@@ -16,11 +16,10 @@ import { getVacaciones } from './api'
 import PeriodosVacaciones from './PeriodosVacaciones'
 import { fechaDesdeClave } from './formatHora'
 import type { Vacaciones } from './types'
-import Ayuda from '@/components/Ayuda'
+import Desplegable from '@/components/Desplegable'
 import Cifra from '@/components/Cifra'
 import MetricasDesplegables from '@/components/MetricasDesplegables'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
-import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
 
@@ -212,20 +211,17 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
         </section>
       )}
 
-      <section className={cn('rounded-lg border bg-card p-4 text-sm', ENTRADA)}>
-        <h2 className="mb-2 flex items-center gap-2 font-semibold">
-          <ScaleIcon className={cn('size-4', COLOR_SECCION.indicadores.texto)} />
-          Cómo se calcula
-          <Ayuda>Reforma "Vacaciones dignas" de la Ley Federal del Trabajo, vigente desde 2023.</Ayuda>
-        </h2>
-        <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+      {/* La explicación de la ley va cerrada para no llenar la pantalla. */}
+      <Desplegable titulo="Cómo se calcula" icono={ScaleIcon} className={ENTRADA}>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Al cumplir 1 año: 12 días; luego 2 más por año hasta 20 días al 5.º año (art. 76).</li>
           <li>Desde el 6.º año, 2 días más por cada 5 años: 22 días (6 a 10 años), 24 (11 a 15), 26 (16 a 20)…</li>
           <li>Prima vacacional de al menos 25% del salario de esos días (art. 80). El porcentaje se cambia en Empresa.</li>
           <li>Se deben dar dentro de los 6 meses siguientes a cada aniversario (art. 81).</li>
           <li>Si deja de trabajar antes de cumplir el año, le corresponden las acumuladas en proporción (art. 79).</li>
+          <li>Reforma "Vacaciones dignas" de la Ley Federal del Trabajo, vigente desde 2023.</li>
         </ul>
-      </section>
+      </Desplegable>
     </div>
   )
 }

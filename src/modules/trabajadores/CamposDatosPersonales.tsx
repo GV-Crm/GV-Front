@@ -29,7 +29,7 @@ function CamposDatosPersonales({ valor, onCambio, disabled, enColumnas = false }
 
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col">
-      <SeccionFormulario titulo="Identificación" descripcion="Documentos oficiales." apilada={apilada}>
+      <SeccionFormulario titulo="Identificación" apilada={apilada}>
         <Campo etiqueta="Fecha de nacimiento">
           <Input type="date" value={valor.FechaNacimiento} onChange={(e) => cambiar('FechaNacimiento', e.target.value)} />
         </Campo>
@@ -65,7 +65,7 @@ function CamposDatosPersonales({ valor, onCambio, disabled, enColumnas = false }
         </Campo>
       </SeccionFormulario>
 
-      <SeccionFormulario titulo="Contacto" descripcion="Cómo localizarlo." apilada={apilada}>
+      <SeccionFormulario titulo="Contacto" apilada={apilada}>
         <Campo etiqueta="Celular" ayuda="10 dígitos">
           <Input type="tel" inputMode="tel" autoComplete="off" value={valor.Celular} onChange={(e) => cambiar('Celular', e.target.value)} />
         </Campo>
@@ -84,7 +84,7 @@ function CamposDatosPersonales({ valor, onCambio, disabled, enColumnas = false }
         </Campo>
       </SeccionFormulario>
 
-      <SeccionFormulario titulo="Nómina" descripcion="Base para calcular la prima vacacional." apilada={apilada}>
+      <SeccionFormulario titulo="Nómina" apilada={apilada}>
         <Campo etiqueta="Salario diario">
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground">$</span>
@@ -102,7 +102,7 @@ function CamposDatosPersonales({ valor, onCambio, disabled, enColumnas = false }
         </Campo>
       </SeccionFormulario>
 
-      <SeccionFormulario titulo="Emergencias" descripcion={`A quién llamar. Hasta ${MAX_CONTACTOS}.`} apilada={apilada}>
+      <SeccionFormulario titulo="Emergencias" apilada={apilada}>
         <div className="flex flex-col gap-2 sm:col-span-2">
           {contactos.length === 0 && <p className="text-[0.8125rem] text-muted-foreground">Sin contactos de emergencia.</p>}
 

@@ -83,12 +83,12 @@ function OpcionTema({ id, nombre, icono: Icono, elegido }: (typeof TEMAS)[number
 }
 
 /** Una fila de ajustes: qué es a la izquierda, el control a la derecha (en el celular, uno debajo del otro). */
-function Ajuste({ titulo, descripcion, children }: { titulo: string; descripcion: string; children: React.ReactNode }) {
+function Ajuste({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-x-10 gap-y-3 px-5 py-5 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div>
         <h3 className="text-[0.8125rem] font-semibold">{titulo}</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">{descripcion}</p>
+        {descripcion && <p className="mt-0.5 text-xs text-muted-foreground">{descripcion}</p>}
       </div>
       {children}
     </div>
@@ -110,11 +110,10 @@ function ConfiguracionPage() {
           <h2 id="titulo-apariencia" className="text-sm font-semibold">
             Apariencia
           </h2>
-          <p className="text-xs text-muted-foreground">Se guarda en este equipo; en otro puedes elegir distinto.</p>
         </div>
 
         <div className="divide-y rounded-lg border bg-card">
-          <Ajuste titulo="Tema" descripcion="El oscuro cansa menos la vista con poca luz.">
+          <Ajuste titulo="Tema">
             <div role="radiogroup" aria-label="Tema" className="grid max-w-xl grid-cols-3 gap-3">
               {TEMAS.map((t) => (
                 <OpcionTema key={t.id} {...t} elegido={tema === t.id} />
@@ -122,7 +121,7 @@ function ConfiguracionPage() {
             </div>
           </Ajuste>
 
-          <Ajuste titulo="Tamaño del texto" descripcion="Agranda o achica las letras y los botones de toda la plataforma.">
+          <Ajuste titulo="Tamaño del texto">
             <div className="flex max-w-xl flex-col gap-3">
               <div role="radiogroup" aria-label="Tamaño del texto" className="grid grid-cols-4 gap-0.5 rounded-lg bg-muted p-0.5">
                 {ORDEN_TAMANOS.map((id) => {
@@ -152,7 +151,6 @@ function ConfiguracionPage() {
               {/* Vista previa con el tamaño elegido. */}
               <div className="rounded-lg border px-4 py-3">
                 <p className="text-[0.8125rem] font-medium">Carlos Mendez llegó a las 8:04</p>
-                <p className="text-xs text-muted-foreground">Así se verán los textos en las listas y los detalles.</p>
               </div>
             </div>
           </Ajuste>

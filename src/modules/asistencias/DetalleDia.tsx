@@ -152,12 +152,10 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       <div className="space-y-2">
         <p className="text-base font-semibold first-letter:uppercase">{titulo}</p>
         {dia ? (
-          <div className="space-y-1">
-            <EstadoBadge estado={dia.estado} />
-            <p className="text-xs text-muted-foreground">{ESTADOS[dia.estado].descripcion}</p>
-          </div>
+          // Qué significa el estado sale al pasar el mouse por la etiqueta.
+          <EstadoBadge estado={dia.estado} />
         ) : programada || incapacidadProgramada ? null : (
-          <p className="text-sm text-muted-foreground">Sin información: día futuro o anterior a su ingreso.</p>
+          <p className="text-sm text-muted-foreground">Sin registros</p>
         )}
       </div>
 
@@ -187,29 +185,28 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       )}
 
       {dia?.ignoradas && dia.ignoradas.length > 0 && dia.estado !== 'justificada' && !sinFalta && (
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <ScanFaceIcon className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            El checador lo marcó de más a las{' '}
-            <span className="tabular-nums">{dia.ignoradas.map(formatHora).join(', ')}</span>: no cuenta
-            {dia.ignoradas.length === 1 ? '' : 'n'}. Solo se toman su primera checada, la última de su jornada y las del
-            tiempo extra.
-          </span>
+        <p
+          className="flex items-center gap-2 text-xs text-muted-foreground"
+          title="Checadas de más: no cuentan. Solo se toman su primera checada, la última de su jornada y las del tiempo extra."
+        >
+          <ScanFaceIcon className="size-3.5 shrink-0" />
+          <span className="tabular-nums line-through">{dia.ignoradas.map(formatHora).join(', ')}</span>
         </p>
       )}
 
       {dia?.retardo && dia.entrada && (
-        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
-          <AlarmClockIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
-          <p>
-            Llegó <span className="font-semibold">{formatDuracion(dia.minutosTarde)}</span> tarde.{' '}
-            <span className="text-muted-foreground">
-              {dia.minutosTarde > MINUTOS_PARA_FALTA
-                ? `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', MINUTOS_PARA_FALTA)} cuenta como falta.`
-                : `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', 15)} es retardo.`}
-            </span>
-          </p>
-        </div>
+        <p
+          className="flex items-center gap-2 text-sm"
+          title={
+            dia.minutosTarde > MINUTOS_PARA_FALTA
+              ? `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', MINUTOS_PARA_FALTA)} cuenta como falta.`
+              : `Después de las ${horaMas(dia.horario?.entrada ?? '08:00', 15)} es retardo.`
+          }
+        >
+          <AlarmClockIcon className={cn('size-4 shrink-0', ESTADOS.retardo.texto)} />
+          <span className="font-semibold tabular-nums">+{formatDuracion(dia.minutosTarde)}</span>
+          <span className="text-muted-foreground">tarde</span>
+        </p>
       )}
 
       {permiso && (
@@ -220,9 +217,9 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
           </p>
           <p className="tabular-nums">
             {permiso.situacion === 'usado' && dia?.salida ? (
-              <>Checó su salida a las <span className="font-semibold">{formatHora(dia.salida)}</span>.</>
+              <span className="font-semibold">{formatHora(dia.salida)}</span>
             ) : (
-              <>Se le dio a las {formatHora(permiso.autorizadoEn)}, pero no checó en los 10 minutos.</>
+              <span title="No checó en los 10 minutos">{formatHora(permiso.autorizadoEn)} · sin checar</span>
             )}
           </p>
           {permiso.motivo && <p className="break-words">{permiso.motivo}</p>}
@@ -241,10 +238,9 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
           </p>
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
             {dia.extra.cuentaDesde ? (
-              <>
-                Desde su hora de salida ({formatHora(dia.extra.cuentaDesde)}) hasta{' '}
-                {dia.extra.fin ? formatHora(dia.extra.fin) : 'su última checada'} · abrió el extra a las {formatHora(dia.extra.inicio)}
-              </>
+              <span title={`Cuenta desde su hora de salida; abrió el extra a las ${formatHora(dia.extra.inicio)}`}>
+                {formatHora(dia.extra.cuentaDesde)} – {dia.extra.fin ? formatHora(dia.extra.fin) : 'sin fin'}
+              </span>
             ) : (
               <>
                 {formatHora(dia.extra.inicio)} – {dia.extra.fin ? formatHora(dia.extra.fin) : 'sin checar su salida'}
@@ -252,11 +248,7 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
             )}
             {(esManual(dia, dia.extra.inicio) || esManual(dia, dia.extra.fin)) && <EtiquetaManual />}
           </p>
-          {!dia.extra.fin && (
-            <p className="text-xs text-muted-foreground">
-              Checó para abrir el tiempo extra, pero falta su checada de fin para contarlo.
-            </p>
-          )}
+          {!dia.extra.fin && <p className="text-xs font-medium text-amber-600 dark:text-amber-400">Falta checada de fin</p>}
         </div>
       )}
 

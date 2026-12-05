@@ -135,8 +135,7 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
 
         {incompletos > 0 && (
           <p className="text-xs text-muted-foreground">
-            {incompletos === 1 ? '1 día no se cuenta' : `${incompletos} días no se cuentan`}: le falta registrar la entrada o la
-            salida.
+            {incompletos === 1 ? '1 día sin contar' : `${incompletos} días sin contar`} (falta entrada o salida)
           </p>
         )}
 
@@ -304,9 +303,6 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
             </Table>
           )}
         </section>
-        <p className="text-xs text-muted-foreground">
-          Horas en formato horas:minutos. Jornada: de la entrada a la salida, sin la comida. Total: jornada más tiempo extra.
-        </p>
       </div>
     </div>
   )

@@ -22,6 +22,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
+import Ayuda from '@/components/Ayuda'
 
 const MAX_LEYENDA = 500
 const textoDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
@@ -174,9 +175,6 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
-            Toca cada día de la incapacidad. Los domingos y los días que ya tiene de incapacidad o de vacaciones no se pueden elegir.
-          </p>
           <Calendar
             mode="multiple"
             locale={es}
@@ -336,13 +334,13 @@ function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () =>
             <dd className="text-xl font-bold tabular-nums">{enCurso}</dd>
           </div>
         </dl>
-        <p className="text-xs text-muted-foreground">
-          Los días de incapacidad no cuentan como falta. Si ese día checó, cuenta su asistencia normal.
-        </p>
 
         {puedeGestionar ? (
           <div className="border-t pt-4">
-            <h3 className="mb-3 text-sm font-semibold">Registrar una incapacidad</h3>
+            <h3 className="mb-3 flex items-center gap-1 text-sm font-semibold">
+              Registrar una incapacidad
+              <Ayuda>Los días de incapacidad no cuentan como falta. Si ese día checó, cuenta su asistencia normal.</Ayuda>
+            </h3>
             <FormularioIncapacidad
               key={version}
               uuid={uuid}

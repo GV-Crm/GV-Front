@@ -39,6 +39,7 @@ import ResumenEmpleado from './ResumenEmpleado'
 import VacacionesEmpleado from './VacacionesEmpleado'
 import { EstatusBadge } from './componentes'
 import Avatar from '@/components/Avatar'
+import Ayuda from '@/components/Ayuda'
 import { ESTADOS, ESTADOS_JUSTIFICABLES, ORDEN_ESTADOS } from './estados'
 import { claveFecha, fechaDesdeClave, vacacionProgramada } from './formatHora'
 import { Button } from '@/components/ui/button'
@@ -325,15 +326,16 @@ function AsistenciaDetalle() {
             <section className={cn('flex flex-wrap items-center gap-x-4 gap-y-3', ENTRADA)}>
                 <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className="size-11 text-base" />
                 <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    {/* Solo el nombre; el área y la fecha de ingreso quedan en el (i). */}
+                    <div className="flex items-center gap-1.5">
                         <h2 className="truncate text-lg font-semibold">{empleado.Nombre}</h2>
+                        <Ayuda etiqueta="Área e ingreso">
+                            {empleado.Area?.trim() || 'Sin área'}
+                            {empleado.Ingreso &&
+                                ` · Ingresó el ${format(fechaDesdeClave(empleado.Ingreso), "d 'de' MMMM 'de' yyyy", { locale: es })}`}
+                        </Ayuda>
                         {!empleado.Activo && <EstatusBadge activo={false} />}
                     </div>
-                    <p className="truncate text-[0.8125rem] text-muted-foreground">
-                        {empleado.Area?.trim() || 'Sin área'}
-                        {empleado.Ingreso &&
-                            ` · Ingresó el ${format(fechaDesdeClave(empleado.Ingreso), "d 'de' MMMM 'de' yyyy", { locale: es })}`}
-                    </p>
                 </div>
                 <div className="min-w-0">
                     <HorarioTrabajador
@@ -341,6 +343,7 @@ function AsistenciaDetalle() {
                         nombre={empleado.Nombre}
                         ingreso={empleado.Ingreso}
                         horarioSemanal={horarioSemanal}
+                        variante="icono"
                         onCambio={() => setVersion((v) => v + 1)}
                     />
                 </div>

@@ -6,6 +6,7 @@ import type { ChecadaManual, DiaCalendario, TipoChecadaManual } from './types'
 import { usePuede } from '@/auth/permisos'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import Ayuda from '@/components/Ayuda'
 
 const MAX_MOTIVO = 200
 
@@ -124,7 +125,7 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">Si el checador falló, registra aquí las horas que faltan.</p>
+        null
       )}
 
       {puede && disponibles.length > 0 && !abierto && (
@@ -136,10 +137,13 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
 
       {puede && abierto && (
         <form onSubmit={registrar} className="space-y-3 border-t border-border pt-3">
-          <p className="text-xs text-muted-foreground">
-            Llena solo las horas que el checador no registró (hora de México). El día se vuelve a calcular con ellas: asistencia,
-            retardo, falta y tiempo extra.
-            {limite && ` El tiempo extra se cuenta desde su hora de salida (${limite}); si terminó después de medianoche, pon la hora tal cual (ej. 00:30).`}
+          <p className="flex items-center gap-1 text-xs font-medium">
+            Horas que faltan
+            <Ayuda>
+              Llena solo las horas que el checador no registró (hora de México). El día se vuelve a calcular con ellas: asistencia,
+              retardo, falta y tiempo extra.
+              {limite && ` El tiempo extra se cuenta desde su hora de salida (${limite}); si terminó después de medianoche, pon la hora tal cual (ej. 00:30).`}
+            </Ayuda>
           </p>
           <div className="grid grid-cols-2 gap-2">
             {disponibles.map((t) => (
