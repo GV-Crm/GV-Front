@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import { ESTADOS, ORDEN_ESTADOS } from './estados'
-import { formatDuracion } from './formatHora'
+import { formatDuracion, horasExtraCompletas } from './formatHora'
 import FaltasPorMes from './FaltasPorMes'
 import type { DiaCalendario, EmpleadoDetalle } from './types'
 import Ayuda from '@/components/Ayuda'
@@ -29,11 +29,7 @@ type Kpi = { titulo: string; valor: string; detalle: string; icono: LucideIcon; 
 
 function TarjetaKpi({ titulo, valor, detalle, icono: Icono, color, posicion }: Kpi & { posicion: number }) {
   return (
-    <div
-      title={detalle}
-      style={retrasoEscalonado(posicion)}
-      className={cn('flex flex-col gap-1 bg-card px-4 py-3', ENTRADA)}
-    >
+    <div title={detalle} style={retrasoEscalonado(posicion)} className={cn('flex flex-col gap-1 bg-card px-4 py-3', ENTRADA)}>
       <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
         <Icono className={cn('size-3.5 shrink-0', color)} />
         {titulo}
@@ -52,8 +48,9 @@ function kpisDelMes(dias: DiaCalendario[]): Kpi[] {
   const porcentaje = evaluados ? Math.round(((asistencias + incompletos) / evaluados) * 100) : null
   // Un retardo que llegó a falta (después de las 8:30) ya se cuenta como falta.
   const retardos = dias.filter((d) => d.retardo && d.estado !== 'falta' && d.estado !== 'justificada').length
-  const minutosExtra = dias.reduce((total, d) => total + d.minutosExtra, 0)
-  const diasConExtra = dias.filter((d) => d.minutosExtra > 0).length
+  // Solo cuentan las horas extra completas de cada día.
+  const minutosExtra = dias.reduce((total, d) => total + horasExtraCompletas(d.minutosExtra) * 60, 0)
+  const diasConExtra = dias.filter((d) => horasExtraCompletas(d.minutosExtra) > 0).length
 
   return [
     {
@@ -73,7 +70,7 @@ function kpisDelMes(dias: DiaCalendario[]): Kpi[] {
     {
       titulo: 'Horas extra',
       valor: formatDuracion(minutosExtra),
-      detalle: `${diasConExtra} ${diasConExtra === 1 ? 'día' : 'días'} con tiempo extra`,
+      detalle: `Horas completas · ${diasConExtra} ${diasConExtra === 1 ? 'día' : 'días'} con 1 h o más`,
       icono: TimerIcon,
       color: 'text-muted-foreground',
     },
@@ -164,9 +161,7 @@ function ResumenEmpleado({ mes, dias, cargando, asistencias }: Props) {
           const kpi = kpis.find((k) => k.titulo === titulo)!
           // Sin minutos extra el valor es "0 min": se trata como cero para dejarlo gris.
           const valor = cargando ? '—' : kpi.valor === '0 min' ? 0 : kpi.valor
-          return estado
-            ? { valor, etiqueta, icono: kpi.icono, tono: ESTADOS[estado].badge }
-            : { valor, etiqueta }
+          return estado ? { valor, etiqueta, icono: kpi.icono, tono: ESTADOS[estado].badge } : { valor, etiqueta }
         })}
       >
         <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4 lg:grid-cols-7">

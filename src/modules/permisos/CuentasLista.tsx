@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CheckIcon, CircleCheckIcon, KeyRoundIcon, Loader2Icon, LockIcon, XIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { cambiarRolDeCuenta, getCuentas, type Cuenta } from './api'
@@ -13,6 +13,7 @@ import { COLOR_SECCION } from '@/lib/colores-seccion'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
+import { useDatos } from '@/lib/consultas'
 
 /** Selector del rol de una cuenta: guarda en cuanto se elige otro rol. */
 function SelectorRol({ cuenta, roles, onCambio }: { cuenta: Cuenta; roles: string[]; onCambio: (c: Cuenta) => void }) {
@@ -57,30 +58,26 @@ function SelectorRol({ cuenta, roles, onCambio }: { cuenta: Cuenta; roles: strin
 
 /** Pantalla "Cuentas": quién tiene acceso al sistema y con qué rol. */
 function CuentasLista() {
-  const [cuentas, setCuentas] = useState<Cuenta[] | null>(null)
-  const [roles, setRoles] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const consulta = useDatos(['cuentas'], getCuentas)
+  const cuentas = consulta.datos?.cuentas ?? null
+  const roles = consulta.datos?.rolesAsignables ?? []
+  const error = consulta.error && !consulta.datos ? consulta.error.message : null
+  const { setDatos } = consulta
+  const setCuentas = (cambio: (lista: Cuenta[]) => Cuenta[]) => setDatos((d) => d && { ...d, cuentas: cambio(d.cuentas) })
+  const setRoles = (cambio: (lista: string[]) => string[]) =>
+    setDatos((d) => d && { ...d, rolesAsignables: cambio(d.rolesAsignables) })
   // Aviso tras crear una cuenta o cambiar una contraseña.
   const [aviso, setAviso] = useState<string | null>(null)
   const gestionaPermisos = usePuede('gestionar', 'Permiso')
   const cambiaContrasenas = usePuede('cambiar', 'Contrasena')
   const { perfil, recargarPerfil } = useAuth()
 
-  useEffect(() => {
-    getCuentas()
-      .then((datos) => {
-        setCuentas(datos.cuentas)
-        setRoles(datos.rolesAsignables)
-      })
-      .catch((err: Error) => setError(err.message))
-  }, [])
-
   if (error) return <ErrorDeCarga mensaje={error} que="las cuentas" />
   if (!cuentas) return <Skeleton className="h-64 rounded-lg" />
 
   const reemplazar = (actualizada: Cuenta) => {
     const anterior = cuentas.find((c) => c.id === actualizada.id)
-    setCuentas((lista) => lista!.map((c) => (c.id === actualizada.id ? actualizada : c)))
+    setCuentas((lista) => lista.map((c) => (c.id === actualizada.id ? actualizada : c)))
     // Si se le puso un área nueva, ya se puede elegir en las demás cuentas.
     if (anterior && anterior.Rol !== actualizada.Rol) {
       setRoles((lista) => (lista.includes(actualizada.Rol) ? lista : [...lista, actualizada.Rol]))
@@ -100,7 +97,7 @@ function CuentasLista() {
           <NuevaCuenta
             roles={roles}
             onCreada={(nueva, usaContrasenaExistente) => {
-              setCuentas((lista) => [...lista!, nueva])
+              setCuentas((lista) => [...lista, nueva])
               // Si se creó con un área nueva, ya se puede elegir en las demás cuentas.
               setRoles((lista) => (lista.includes(nueva.Rol) ? lista : [...lista, nueva.Rol]))
               setAviso(
@@ -114,7 +111,10 @@ function CuentasLista() {
       </div>
 
       {aviso && (
-        <p role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+        >
           <CircleCheckIcon className="mt-0.5 size-4 shrink-0" />
           <span className="flex-1">{aviso}</span>
           <button type="button" aria-label="Cerrar aviso" onClick={() => setAviso(null)} className="opacity-70 hover:opacity-100">

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { FileCheckIcon, Loader2Icon, Undo2Icon } from 'lucide-react'
 import { justificarFalta } from './api'
+import CampoArchivo, { AvisoArchivoFallido } from '@/components/CampoArchivo'
+import { subirDocumento } from '@/lib/documentos'
 import type { DiaCalendario } from './types'
 import { Button } from '@/components/ui/button'
 
@@ -14,6 +16,8 @@ const MAX_MOTIVO = 300
 function JustificarFalta({ uuid, dia, onCambio }: { uuid: string; dia: DiaCalendario; onCambio: () => void }) {
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [archivoFallido, setArchivoFallido] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const justificada = dia.estado === 'justificada'
 
@@ -22,6 +26,14 @@ function JustificarFalta({ uuid, dia, onCambio }: { uuid: string; dia: DiaCalend
     setError(null)
     try {
       await justificarFalta(uuid, dia.fecha, justificar, justificar ? motivo.trim() : undefined)
+      if (justificar && archivo) {
+        try {
+          await subirDocumento({ tipo: 'falta', uuid, fecha: dia.fecha }, archivo)
+        } catch (err) {
+          setArchivoFallido(err instanceof Error ? err.message : 'No se pudo subir el archivo.')
+          return
+        }
+      }
       onCambio()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el cambio')
@@ -40,6 +52,8 @@ function JustificarFalta({ uuid, dia, onCambio }: { uuid: string; dia: DiaCalend
       {error}
     </p>
   )
+
+  if (archivoFallido) return <AvisoArchivoFallido motivo={archivoFallido} onListo={onCambio} />
 
   if (justificada) {
     return (
@@ -70,13 +84,13 @@ function JustificarFalta({ uuid, dia, onCambio }: { uuid: string; dia: DiaCalend
           {motivo.length}/{MAX_MOTIVO}
         </span>
       </label>
-      <Button
-        type="submit"
-        size="lg"
-        className="w-full"
-        disabled={enviando || !motivo.trim()}
-      >
-        {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <FileCheckIcon data-icon="inline-start" />}
+      <CampoArchivo etiqueta="Archivo que lo justifica" archivo={archivo} onCambio={setArchivo} disabled={enviando} />
+      <Button type="submit" size="lg" className="w-full" disabled={enviando || !motivo.trim()}>
+        {enviando ? (
+          <Loader2Icon data-icon="inline-start" className="animate-spin" />
+        ) : (
+          <FileCheckIcon data-icon="inline-start" />
+        )}
         Justificar falta
       </Button>
       {mensajeError}

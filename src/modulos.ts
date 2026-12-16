@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAbility } from '@casl/react'
 import {
@@ -14,15 +14,24 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Accion, AppAbility, Recurso } from '@/auth/permisos'
-import AsistenciasModulo from '@/modules/asistencias/AsistenciasModulo'
-import ChecadorPage from '@/modules/checador/ChecadorPage'
-import ConfiguracionPage from '@/modules/configuracion/ConfiguracionPage'
-import EmpresaPage from '@/modules/empresa/EmpresaPage'
-import FinanzasPage from '@/modules/finanzas/FinanzasPage'
-import InventarioPage from '@/modules/inventario/InventarioPage'
-import PerfilPage from '@/modules/perfil/PerfilPage'
-import PermisosPage from '@/modules/permisos/PermisosPage'
-import TrabajadoresPage from '@/modules/trabajadores/TrabajadoresPage'
+
+/**
+ * Página que se descarga hasta que hace falta (así la app abre más rápido).
+ * `precargar` la descarga antes, en segundo plano, para que al abrirla no haya espera.
+ */
+function perezosa(importar: () => Promise<{ default: ComponentType }>) {
+  return Object.assign(lazy(importar), { precargar: importar })
+}
+
+const AsistenciasModulo = perezosa(() => import('@/modules/asistencias/AsistenciasModulo'))
+const ChecadorPage = perezosa(() => import('@/modules/checador/ChecadorPage'))
+const ConfiguracionPage = perezosa(() => import('@/modules/configuracion/ConfiguracionPage'))
+const EmpresaPage = perezosa(() => import('@/modules/empresa/EmpresaPage'))
+const FinanzasPage = perezosa(() => import('@/modules/finanzas/FinanzasPage'))
+const InventarioPage = perezosa(() => import('@/modules/inventario/InventarioPage'))
+const PerfilPage = perezosa(() => import('@/modules/perfil/PerfilPage'))
+const PermisosPage = perezosa(() => import('@/modules/permisos/PermisosPage'))
+const TrabajadoresPage = perezosa(() => import('@/modules/trabajadores/TrabajadoresPage'))
 
 /*
  * Lista de módulos del sistema.
@@ -46,7 +55,7 @@ export type Modulo = {
   icono: LucideIcon
   /** Grupo del menú lateral en el que aparece. */
   seccion: Seccion
-  pagina: ComponentType
+  pagina: ComponentType & { precargar?: () => Promise<unknown> }
   /**
    * Lo que se necesita para verlo. Sin permiso = lo ve cualquier usuario con sesión.
    * Si es una lista, basta con tener UNO de esos permisos.

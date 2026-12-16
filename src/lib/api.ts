@@ -1,3 +1,5 @@
+import { avisar } from './avisos'
+import { actualizarTodo } from './consultas'
 import { supabase } from '@/lib/supabase'
 
 export class ErrorApi extends Error {
@@ -64,8 +66,11 @@ async function pedir(ruta: string, opciones: { method?: string; body?: unknown }
   return { res, token }
 }
 
-/** Llama al backend con el token de la sesión. Lanza `ErrorApi` con el mensaje del backend si la respuesta no es 2xx. */
-export async function pedirJson<T>(ruta: string, opciones: { method?: string; body?: unknown } = {}): Promise<T> {
+/**
+ * Llama al backend con el token de la sesión. Lanza `ErrorApi` con el mensaje del backend si la respuesta no es 2xx.
+ * `aviso`: texto que se muestra abajo a la derecha si todo salió bien (por ejemplo "Sueldo guardado").
+ */
+export async function pedirJson<T>(ruta: string, opciones: { method?: string; body?: unknown; aviso?: string } = {}): Promise<T> {
   const primera = await pedir(ruta, opciones)
   let res = primera.res
 
@@ -86,5 +91,8 @@ export async function pedirJson<T>(ruta: string, opciones: { method?: string; bo
 
   const cuerpo = await res.json().catch(() => null)
   if (!res.ok) throw new ErrorApi(cuerpo?.error ?? `Error ${res.status} del servidor`, res.status)
+  if (opciones.aviso) avisar.exito(opciones.aviso)
+  // Algo cambió en el servidor: lo que está en pantalla se vuelve a pedir (ver lib/consultas.ts).
+  if (opciones.method && opciones.method !== 'GET') void actualizarTodo()
   return cuerpo as T
 }

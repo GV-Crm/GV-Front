@@ -48,7 +48,15 @@ function CalendarioMensual({
   const celdas = celdasDelMes(mes)
 
   return (
-    <div className={direccion === 'derecha' ? 'mes-desde-derecha' : direccion === 'izquierda' ? 'mes-desde-izquierda' : undefined}>
+    // @container: qué se muestra en cada celda depende del ancho del calendario, no de la pantalla
+    // (en escritorio el menú y el detalle del día le quitan espacio). En rem: si la letra se agranda, se ajusta solo.
+    //   menos de 39rem → número e ícono · desde 39rem → también el estado · desde 43rem → también el horario.
+    <div
+      className={cn(
+        '@container',
+        direccion === 'derecha' ? 'mes-desde-derecha' : direccion === 'izquierda' ? 'mes-desde-izquierda' : undefined,
+      )}
+    >
       <div className="grid grid-cols-7 gap-1 pb-1.5 sm:gap-1.5">
         {DIAS_SEMANA.map((nombre, i) => (
           <div
@@ -67,7 +75,7 @@ function CalendarioMensual({
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {celdas.map((fecha, i) => {
           if (!fecha) return <div key={`vacio-${i}`} />
-          if (cargando) return <Skeleton key={fecha} className="h-11 rounded-lg sm:h-14 xl:h-[4.5rem]" />
+          if (cargando) return <Skeleton key={fecha} className="h-11 rounded-lg @[39rem]:h-14 @[43rem]:h-[4.5rem]" />
 
           const dia = dias.get(fecha)
           const incapacidad = !dia && vacacionProgramada(incapacidades, fecha, hoy)
@@ -79,6 +87,8 @@ function CalendarioMensual({
               : programada
                 ? { ...ESTADOS.vacaciones, etiqueta: 'Vacaciones (programadas)' }
                 : null
+          // Lo programado (días que todavía no llegan) se distingue por el borde punteado.
+          const esProgramado = Boolean(incapacidad || programada)
           const { entrada, salida } = horasDelDia(dia)
           const horario = entrada || salida ? `${formatHora(entrada)} – ${formatHora(salida)}` : null
           const justificacion = dia?.registros.find((r) => r.Justificacion)?.Justificacion
@@ -94,8 +104,9 @@ function CalendarioMensual({
               // Al abrir, los días brotan en diagonal (columna + fila); al cambiar de mes se desliza todo junto.
               style={direccion ? undefined : { animationDelay: `${((i % 7) + Math.floor(i / 7)) * 30}ms` }}
               className={cn(
-                'group flex h-11 min-w-0 flex-col gap-0.5 rounded-lg border p-1 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-14 sm:p-1.5 xl:h-[4.5rem]',
+                'group flex h-11 min-w-0 flex-col gap-0.5 rounded-lg border p-1 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50 @[28rem]:p-1.5 @[39rem]:h-14 @[43rem]:h-[4.5rem]',
                 estilo ? estilo.celda : 'border-dashed bg-muted/20 text-muted-foreground/60',
+                esProgramado && 'border-dashed border-primary/40',
                 !direccion && 'celda-brota',
                 seleccionado === fecha && 'z-10 scale-[1.04] shadow-md ring-2 ring-primary ring-offset-1 ring-offset-card',
               )}
@@ -103,33 +114,25 @@ function CalendarioMensual({
               <div className="flex items-center justify-between gap-1">
                 <span
                   className={cn(
-                    'flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums sm:size-6 sm:text-sm',
+                    'flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums @[28rem]:size-6 @[28rem]:text-sm',
                     esHoy && 'bg-primary text-primary-foreground',
                   )}
                 >
                   {Number(fecha.slice(8))}
                 </span>
-                {estilo && <estilo.icono className={cn('hidden size-4 shrink-0 sm:block', estilo.texto)} />}
+                {estilo && <estilo.icono className={cn('hidden size-4 shrink-0 @[39rem]:block', estilo.texto)} />}
               </div>
 
-              {estilo && <estilo.icono className={cn('mx-auto mt-0.5 size-3 shrink-0 sm:hidden', estilo.texto)} />}
+              {estilo && <estilo.icono className={cn('mx-auto mt-0.5 size-3.5 shrink-0 @[39rem]:hidden', estilo.texto)} />}
 
-              {/* El estado con su color. Entre sm y xl solo cabe una línea: el horario si lo hay, si no el estado. */}
+              {/* El estado (nombre corto) con su color; el nombre completo sale al pasar el mouse. */}
               {estilo && (
-                <span
-                  className={cn(
-                    'hidden truncate text-[0.625rem] leading-tight font-medium sm:block xl:text-[0.6875rem]',
-                    estilo.texto,
-                    horario && 'sm:hidden xl:block',
-                  )}
-                >
-                  {estilo.etiqueta}
+                <span className={cn('hidden truncate text-xs leading-tight font-medium @[39rem]:block', estilo.texto)}>
+                  {estilo.corta}
                 </span>
               )}
               {horario && (
-                <span className="mt-auto hidden truncate text-[0.625rem] text-muted-foreground tabular-nums sm:block xl:text-[0.6875rem]">
-                  {horario}
-                </span>
+                <span className="mt-auto hidden truncate text-xs text-muted-foreground tabular-nums @[43rem]:block">{horario}</span>
               )}
             </button>
           )

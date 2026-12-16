@@ -8,12 +8,14 @@ import {
   LayersIcon,
   SearchIcon,
   TagIcon,
+  UserXIcon,
   UsersIcon,
   XIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
-import type { Empleado, EstadoDia } from './types'
+import type { DiaCalendario, Empleado, EstadoDia } from './types'
+import { formatHora } from './formatHora'
 import { EstadoBadge, EstatusBadge } from './componentes'
 import { ESTADOS, ORDEN_ESTADOS } from './estados'
 import Avatar from '@/components/Avatar'
@@ -62,7 +64,10 @@ function Filtro({
           <Button
             variant="outline"
             size="sm"
-            className={cn('h-8 max-w-56 text-[0.8125rem]', elegida && 'border-primary/30 bg-primary/[0.06] text-primary hover:bg-primary/10')}
+            className={cn(
+              'h-8 max-w-56 text-[0.8125rem]',
+              elegida && 'border-primary/30 bg-primary/[0.06] text-primary hover:bg-primary/10',
+            )}
           />
         }
       >
@@ -100,8 +105,8 @@ function Filtro({
 
 type Props = {
   empleados: Empleado[]
-  /** Estado de hoy de cada trabajador (por Uuid). null si todavía no carga o falló. */
-  estadoHoy: Map<string, EstadoDia> | null
+  /** El día de hoy de cada trabajador activo (por Uuid): estado, entrada y salida. null si todavía no carga o falló. */
+  diaDeHoy: Map<string, DiaCalendario> | null
   loading: boolean
   error: boolean
   onReintentar: () => void
@@ -110,10 +115,18 @@ type Props = {
 const areaDe = (e: Empleado) => e.Area?.trim() || ''
 
 /**
- * Tabla de empleados con su estado de hoy. Se puede buscar por nombre, filtrar por área y por estado de hoy,
- * y ordenar de la A a la Z o al revés (los inactivos siempre van al final).
+ * Tabla de empleados con su estado de hoy y sus horas de entrada y salida. Se puede buscar por nombre,
+ * filtrar por área y por estado de hoy, y ordenar de la A a la Z o al revés.
+ * Los dados de baja no se muestran hasta tocar «Ver bajas» (y entonces van al final).
  */
-function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: Props) {
+function TablaEmpleados({ empleados: todos, diaDeHoy, loading, error, onReintentar }: Props) {
+  const [verBajas, setVerBajas] = useState(false)
+  const bajas = todos.filter((e) => !e.Activo).length
+  const empleados = useMemo(() => (verBajas ? todos : todos.filter((e) => e.Activo)), [todos, verBajas])
+  const estadoHoy = useMemo(
+    () => (diaDeHoy ? new Map<string, EstadoDia>([...diaDeHoy].map(([uuid, dia]) => [uuid, dia.estado])) : null),
+    [diaDeHoy],
+  )
   const [busqueda, setBusqueda] = useState('')
   const [area, setArea] = useState(TODOS)
   const [estado, setEstado] = useState(TODOS)
@@ -175,7 +188,14 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Filtro etiqueta="Área" icono={LayersIcon} valor={area} onCambio={setArea} opciones={opcionesArea} todos="Todas las áreas" />
+          <Filtro
+            etiqueta="Área"
+            icono={LayersIcon}
+            valor={area}
+            onCambio={setArea}
+            opciones={opcionesArea}
+            todos="Todas las áreas"
+          />
           <Filtro
             etiqueta="Estado de hoy"
             icono={TagIcon}
@@ -188,12 +208,30 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
             variant="outline"
             size="sm"
             className="h-8 text-[0.8125rem]"
-            title={orden === 'az' ? 'Ordenado de la A a la Z. Toca para invertir.' : 'Ordenado de la Z a la A. Toca para invertir.'}
+            title={
+              orden === 'az' ? 'Ordenado de la A a la Z. Toca para invertir.' : 'Ordenado de la Z a la A. Toca para invertir.'
+            }
             onClick={() => setOrden((o) => (o === 'az' ? 'za' : 'az'))}
           >
             {orden === 'az' ? <ArrowDownAZIcon data-icon="inline-start" /> : <ArrowUpZAIcon data-icon="inline-start" />}
             {orden === 'az' ? 'A – Z' : 'Z – A'}
           </Button>
+          {bajas > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={verBajas}
+              className={cn(
+                'h-8 text-[0.8125rem]',
+                verBajas && 'border-primary/30 bg-primary/[0.06] text-primary hover:bg-primary/10',
+              )}
+              onClick={() => setVerBajas((v) => !v)}
+            >
+              <UserXIcon data-icon="inline-start" />
+              {verBajas ? 'Ocultar bajas' : 'Ver bajas'}
+              <span className="text-muted-foreground tabular-nums">{bajas}</span>
+            </Button>
+          )}
           {hayFiltros && (
             <Button variant="ghost" size="sm" className="h-8 text-[0.8125rem] text-muted-foreground" onClick={quitarFiltros}>
               <XIcon data-icon="inline-start" />
@@ -203,7 +241,8 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
         </div>
         {!loading && !error && (
           <p className="text-xs text-muted-foreground tabular-nums lg:ml-auto">
-            {hayFiltros ? `${visibles.length} de ${empleados.length}` : `${empleados.length}`} empleados
+            {hayFiltros ? `${visibles.length} de ${empleados.length}` : `${empleados.length}`}{' '}
+            {verBajas ? 'empleados' : 'activos'}
           </p>
         )}
       </div>
@@ -223,7 +262,13 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
       ) : visibles.length === 0 ? (
         <div className={cn('flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-12 text-center', ENTRADA)}>
           <UsersIcon className="size-5 text-muted-foreground" />
-          <p className="text-sm font-medium">{hayFiltros ? 'Nadie coincide con los filtros' : 'Todavía no hay empleados registrados'}</p>
+          <p className="text-sm font-medium">
+            {hayFiltros
+              ? 'Nadie coincide con los filtros'
+              : todos.length > 0
+                ? 'No hay trabajadores activos'
+                : 'Todavía no hay empleados registrados'}
+          </p>
           {hayFiltros && (
             <Button variant="outline" size="sm" onClick={quitarFiltros}>
               Quitar filtros
@@ -237,16 +282,22 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
             <span className="flex-1 pl-9">Nombre</span>
             <span className="w-48">Área</span>
             <span className="w-44">Hoy</span>
+            <span className="hidden w-14 md:block">Entrada</span>
+            <span className="hidden w-14 md:block">Salida</span>
             <span className="w-4" />
           </div>
           <ul className="divide-y">
             {visibles.map((e, i) => {
-              const estadoDeHoy = estadoHoy?.get(e.Uuid)
+              const dia = diaDeHoy?.get(e.Uuid)
+              const estadoDeHoy = dia?.estado
               return (
                 <li key={e.Uuid} style={retrasoEscalonado(Math.min(i, 12))} className={ENTRADA}>
                   <Link
                     to={`/asistencias/${e.Uuid}`}
-                    className={cn('group flex h-11 items-center gap-3 px-3 transition-colors hover:bg-muted/50', !e.Activo && 'opacity-60')}
+                    className={cn(
+                      'group flex h-11 items-center gap-3 px-3 transition-colors hover:bg-muted/50',
+                      !e.Activo && 'opacity-60',
+                    )}
                   >
                     <Avatar nombre={e.Nombre} foto={e.Foto} className={cn('size-6 text-[0.625rem]', !e.Activo && 'grayscale')} />
                     <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -254,9 +305,18 @@ function TablaEmpleados({ empleados, estadoHoy, loading, error, onReintentar }: 
                       {!e.Activo && <EstatusBadge activo={false} />}
                       <span className="truncate text-xs text-muted-foreground sm:hidden">{areaDe(e)}</span>
                     </div>
-                    <span className="hidden w-48 truncate text-[0.8125rem] text-muted-foreground sm:block">{areaDe(e) || 'Sin área'}</span>
+                    <span className="hidden w-48 truncate text-[0.8125rem] text-muted-foreground sm:block">
+                      {areaDe(e) || 'Sin área'}
+                    </span>
                     <span className="flex w-auto justify-end sm:w-44 sm:justify-start">
                       {estadoDeHoy && <EstadoBadge estado={estadoDeHoy} soloIconoEnMovil />}
+                    </span>
+                    {/* Horas de hoy; en el celular se ven al abrir su calendario. */}
+                    <span className="hidden w-14 text-[0.8125rem] tabular-nums md:block">
+                      {dia?.entrada ? formatHora(dia.entrada) : <span className="text-muted-foreground/60">—</span>}
+                    </span>
+                    <span className="hidden w-14 text-[0.8125rem] tabular-nums md:block">
+                      {dia?.salida ? formatHora(dia.salida) : <span className="text-muted-foreground/60">—</span>}
                     </span>
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
                   </Link>

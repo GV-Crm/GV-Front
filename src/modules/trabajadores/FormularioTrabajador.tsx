@@ -5,6 +5,8 @@ import CamposDatosPersonales from './CamposDatosPersonales'
 import { aDatos, FORM_VACIO, tieneDatos, type FormDatosPersonales } from './datosPersonales'
 import PinChecador from './PinChecador'
 import SelectorArea from './SelectorArea'
+import SelectorContrato from './SelectorContrato'
+import type { TipoContrato } from './contratos'
 import { usePuede } from '@/auth/permisos'
 import type { Empleado } from '@/modules/asistencias/types'
 import { claveFecha } from '@/modules/asistencias/formatHora'
@@ -12,15 +14,7 @@ import { Campo } from '@/components/Campo'
 import Desplegable from '@/components/Desplegable'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
 type Props = {
   areas: Area[]
@@ -40,6 +34,8 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
   const [nombre, setNombre] = useState('')
   const [area, setArea] = useState('')
   const [ingreso, setIngreso] = useState(() => claveFecha(new Date()))
+  const [contrato, setContrato] = useState<TipoContrato | null>(null)
+  const [puesto, setPuesto] = useState('')
   const [datosPersonales, setDatosPersonales] = useState<FormDatosPersonales>(FORM_VACIO)
   const [creado, setCreado] = useState<Empleado | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -51,6 +47,8 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
       setNombre('')
       setArea('')
       setIngreso(claveFecha(new Date()))
+      setContrato(null)
+      setPuesto('')
       setDatosPersonales(FORM_VACIO)
       setCreado(null)
       setError(null)
@@ -66,6 +64,8 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
         Nombre: nombre.trim(),
         Area: area.trim(),
         Ingreso: ingreso,
+        TipoContrato: contrato,
+        Puesto: puesto.trim() || null,
         ...(puedeDatosPersonales && tieneDatos(datosPersonales) ? { DatosPersonales: aDatos(datosPersonales) } : {}),
       })
       onCreado(nuevo)
@@ -101,9 +101,7 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
               </p>
             </div>
             <SheetFooter>
-              <Button onClick={() => cambiarAbierto(false)}>
-                Listo
-              </Button>
+              <Button onClick={() => cambiarAbierto(false)}>Listo</Button>
             </SheetFooter>
           </div>
         ) : (
@@ -123,6 +121,17 @@ function FormularioTrabajador({ areas, onCreado, onAreaCreada }: Props) {
                 </Campo>
                 <Campo etiqueta="Fecha de ingreso" ayuda="Desde aquí cuentan sus faltas">
                   <Input type="date" required value={ingreso} onChange={(e) => setIngreso(e.target.value)} />
+                </Campo>
+                <Campo etiqueta="Puesto (opcional)" className="sm:col-span-2">
+                  <Input
+                    maxLength={80}
+                    placeholder="Ej. Encargado, Gerente general"
+                    value={puesto}
+                    onChange={(e) => setPuesto(e.target.value)}
+                  />
+                </Campo>
+                <Campo etiqueta="Tipo de contrato" className="sm:col-span-2">
+                  <SelectorContrato valor={contrato} onCambio={setContrato} disabled={enviando} />
                 </Campo>
               </div>
 

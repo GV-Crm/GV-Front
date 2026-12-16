@@ -32,7 +32,7 @@ export function getPermisos(): Promise<{ catalogo: PermisoDelCatalogo[]; roles: 
 }
 
 export function guardarPermisosDeRol(rol: string, permisos: Permiso[]): Promise<unknown> {
-  return pedirJson('/api/permisos', { method: 'PUT', body: { rol, permisos } })
+  return pedirJson('/api/permisos', { method: 'PUT', body: { rol, permisos }, aviso: 'Permisos del rol guardados' })
 }
 
 export function getCuentas(): Promise<{ cuentas: Cuenta[]; rolesAsignables: string[] }> {
@@ -46,12 +46,12 @@ export function crearCuenta(datos: {
   Rol: string
   Contrasena: string
 }): Promise<Cuenta & { usaContrasenaExistente: boolean }> {
-  return pedirJson('/api/cuentas', { method: 'POST', body: datos })
+  return pedirJson('/api/cuentas', { method: 'POST', body: datos, aviso: 'Cuenta creada' })
 }
 
 /** Requiere "cambiar Contrasena". */
 export function cambiarContrasena(id: number, contrasena: string): Promise<{ ok: true; usuarioCreado: boolean }> {
-  return pedirJson(`/api/cuentas/${id}/contrasena`, { method: 'POST', body: { Contrasena: contrasena } })
+  return pedirJson(`/api/cuentas/${id}/contrasena`, { method: 'POST', body: { Contrasena: contrasena }, aviso: 'Contraseña cambiada' })
 }
 
 export function cambiarRolDeCuenta(id: number, rol: string): Promise<Cuenta> {
@@ -60,5 +60,5 @@ export function cambiarRolDeCuenta(id: number, rol: string): Promise<Cuenta> {
 
 /** Cambia el nombre y/o el área. Si el área no existe, el backend la crea (sin permisos). */
 export function editarCuenta(id: number, cambios: { Nombre?: string; Rol?: string }): Promise<Cuenta> {
-  return pedirJson(`/api/cuentas/${id}`, { method: 'PATCH', body: cambios })
+  return pedirJson(`/api/cuentas/${id}`, { method: 'PATCH', body: cambios, aviso: 'Cuenta actualizada' })
 }

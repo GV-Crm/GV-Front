@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarClockIcon, CheckIcon, CopyIcon, Loader2Icon, RotateCcwIcon, Trash2Icon } from 'lucide-react'
+import { CalendarClockIcon, CheckIcon, Loader2Icon, Trash2Icon, CopyIcon, RotateCcwIcon } from 'lucide-react'
 import { getHorario, guardarHorario, quitarHorario, type HorarioEmpleado } from './api'
 import { fechaDesdeClave } from './formatHora'
 import type { HorarioDia } from './types'
@@ -11,6 +11,7 @@ import Ayuda from '@/components/Ayuda'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { confirmar } from '@/lib/confirmar'
 import {
   Dialog,
   DialogBody,
@@ -31,7 +32,8 @@ const CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 /** "08:00" → "8:00" */
 const hora = (h: string) => h.replace(/^0(\d)/, '$1')
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
-const mismoDia = (a: HorarioDia, b: HorarioDia) => (a === null || b === null ? a === b : a.entrada === b.entrada && a.salida === b.salida)
+const mismoDia = (a: HorarioDia, b: HorarioDia) =>
+  a === null || b === null ? a === b : a.entrada === b.entrada && a.salida === b.salida
 
 /** "Lun–Vie 8:00–18:00 · Sáb 8:00–14:00 · Dom descanso": junta los días seguidos con el mismo horario. */
 function resumenHorario(dias: HorarioDia[]): string {
@@ -49,7 +51,7 @@ function resumenHorario(dias: HorarioDia[]): string {
     .join(' · ')
 }
 
-/** Horas de trabajo a la semana (sin descontar la comida). */
+/** Horas de trabajo a la semana. */
 function horasSemana(dias: HorarioDia[]) {
   const total = dias.reduce((s, d) => s + (d ? Math.max(0, minutos(d.salida) - minutos(d.entrada)) : 0), 0)
   const h = Math.floor(total / 60)
@@ -107,11 +109,26 @@ function EditorDias({
     <div className="space-y-2">
       <div className="flex items-center gap-1">
         <h3 className="mr-auto text-[0.8125rem] font-semibold">Semana</h3>
-        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" disabled={disabled} onClick={copiarLunes} title="Copia el horario del lunes a martes, miércoles, jueves y viernes">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="text-muted-foreground"
+          disabled={disabled}
+          onClick={copiarLunes}
+          title="Copia el horario del lunes a martes, miércoles, jueves y viernes"
+        >
           <CopyIcon data-icon="inline-start" />
           Lunes a Lun–Vie
         </Button>
-        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground" disabled={disabled} onClick={() => onCambio(aForm(general))}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="text-muted-foreground"
+          disabled={disabled}
+          onClick={() => onCambio(aForm(general))}
+        >
           <RotateCcwIcon data-icon="inline-start" />
           Horario general
         </Button>
@@ -120,8 +137,16 @@ function EditorDias({
         {ORDEN.map((i) => {
           const dia = dias[i]
           return (
-            <li key={i} className={cn('grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-1 sm:grid-cols-[8rem_minmax(0,1fr)]', !dia.trabaja && 'bg-muted/30')}>
-              <label className={cn('flex items-center gap-2 text-[0.8125rem] font-medium', !dia.trabaja && 'text-muted-foreground')}>
+            <li
+              key={i}
+              className={cn(
+                'grid min-h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-1 sm:grid-cols-[8rem_minmax(0,1fr)]',
+                !dia.trabaja && 'bg-muted/30',
+              )}
+            >
+              <label
+                className={cn('flex items-center gap-2 text-[0.8125rem] font-medium', !dia.trabaja && 'text-muted-foreground')}
+              >
                 <input
                   type="checkbox"
                   className="size-4 accent-primary"
@@ -179,8 +204,8 @@ type Props = {
 /**
  * Horario de entrada y salida de un trabajador: lo muestra y, con el permiso "editar Horario", lo cambia.
  * Cada cambio aplica desde una fecha: los días anteriores se siguen calificando con el horario que tenían.
- * Todo se cuenta desde su hora: puede entrar desde 1 h antes, retardo a los 15 min, falta a los 30 min, y el tiempo
- * extra corre desde su hora de salida (si checa para abrirlo y para cerrarlo).
+ * Todo se cuenta desde su hora: la entrada se registra desde 1 h antes, retardo a los 15 min, falta a los 30 min, y el
+ * tiempo extra corre desde su hora de salida, sin tolerancia, hasta las 23:59 (si checa para abrirlo y para cerrarlo).
  */
 function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = 'chip', onCambio }: Props) {
   const puedeEditar = usePuede('editar', 'Horario')
@@ -238,7 +263,13 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
   }
 
   async function quitar(vigenteDesde: string) {
-    if (!window.confirm(`¿Quitar el horario que aplica desde el ${fechaLarga(vigenteDesde)}? Desde ese día vuelve a aplicar el anterior.`)) return
+    if (
+      !(await confirmar({
+        titulo: `¿Quitar el horario que aplica desde el ${fechaLarga(vigenteDesde)}?`,
+        detalle: 'Desde ese día vuelve a aplicar el horario anterior.',
+      }))
+    )
+      return
     setGuardando(true)
     setError(null)
     try {
@@ -265,7 +296,7 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
         size="icon-sm"
         className="text-muted-foreground"
         aria-label={`Horario de ${nombre}`}
-        title={horarioSemanal ? `Horario: ${resumenHorario(horarioSemanal)}` : 'Horario'}
+        data-ayuda={horarioSemanal ? `Horario: ${resumenHorario(horarioSemanal)}` : 'Horario'}
       />
     ) : (
       <button
@@ -289,8 +320,9 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
             <DialogDescription className="flex items-center gap-1">
               Retardo a los 15 min de su entrada, falta a los 30.
               <Ayuda etiqueta="Cómo se califica">
-                Puede entrar desde 1 h antes de su hora. Retardo después de 15 min de su hora de entrada y falta después de 30 min.
-                El tiempo extra se cuenta desde su hora de salida, si checa para abrirlo (3.ª checada) y para cerrarlo (4.ª).
+                La entrada se registra desde 1 h antes de su hora (lo de antes no cuenta). Retardo después de 15 min de su hora de
+                entrada y falta después de 30 min. El tiempo extra se cuenta desde su hora de salida, sin tolerancia, si checa
+                para abrirlo y para cerrarlo, hasta las 23:59. En la semana solo cuentan las horas extra completas de cada día.
               </Ayuda>
             </DialogDescription>
           </DialogHeader>
@@ -350,12 +382,12 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
                           <p className="flex flex-wrap items-center gap-2 font-medium">
                             Desde el {fechaLarga(v.vigenteDesde)}
                             {v.vigenteDesde === vigente && (
-                              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary">
+                              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                                 Vigente
                               </span>
                             )}
                             {programado && (
-                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                                 Programado
                               </span>
                             )}
@@ -369,7 +401,7 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
                             size="icon-sm"
                             className="text-muted-foreground hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                             aria-label={`Quitar el horario desde el ${fechaLarga(v.vigenteDesde)}`}
-                            title="Quitar este horario"
+                            data-ayuda="Quitar este horario"
                             disabled={guardando}
                             onClick={() => quitar(v.vigenteDesde)}
                           >
@@ -394,7 +426,11 @@ function HorarioTrabajador({ uuid, nombre, ingreso, horarioSemanal, variante = '
             <DialogClose render={<Button type="button" variant="ghost" />}>{puedeEditar ? 'Cancelar' : 'Cerrar'}</DialogClose>
             {puedeEditar && (
               <Button type="submit" disabled={guardando || cargando || !datos}>
-                {guardando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+                {guardando ? (
+                  <Loader2Icon data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <CheckIcon data-icon="inline-start" />
+                )}
                 Guardar horario
               </Button>
             )}

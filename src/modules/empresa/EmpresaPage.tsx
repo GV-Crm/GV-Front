@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { Building2Icon, CheckIcon, CopyIcon, Loader2Icon, PencilIcon, XIcon } from 'lucide-react'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
+import { useDatos } from '@/lib/consultas'
 
 type Campo = keyof DatosEmpresa
 
@@ -25,6 +26,13 @@ type DefinicionCampo = {
   maximo: number
   /** Porcentaje: se captura como número y se muestra con "%". */
   porcentaje?: boolean
+  /** Pesos: se captura como número y se muestra con "$". */
+  dinero?: boolean
+}
+
+/** Campos numéricos: valor por defecto y límites. */
+const NUMERICOS: Partial<Record<Campo, { porDefecto: number; min: number; max: number }>> = {
+  PrimaVacacional: { porDefecto: 25, min: 25, max: 100 },
 }
 
 const SECCIONES: { titulo: string; campos: DefinicionCampo[] }[] = [
@@ -34,14 +42,31 @@ const SECCIONES: { titulo: string; campos: DefinicionCampo[] }[] = [
       { campo: 'RazonSocial', etiqueta: 'Razón social', maximo: 200 },
       { campo: 'NombreComercial', etiqueta: 'Nombre comercial', maximo: 120 },
       { campo: 'RFC', etiqueta: 'RFC', ayuda: '12 caracteres (persona moral) o 13 (persona física).', clave: true, maximo: 13 },
-      { campo: 'RegimenFiscal', etiqueta: 'Régimen fiscal', ayuda: 'Por ejemplo: 601 General de Ley Personas Morales.', maximo: 120 },
-      { campo: 'RegistroPatronal', etiqueta: 'Registro patronal (IMSS)', ayuda: 'Una letra y 10 dígitos.', clave: true, maximo: 11 },
+      {
+        campo: 'RegimenFiscal',
+        etiqueta: 'Régimen fiscal',
+        ayuda: 'Por ejemplo: 601 General de Ley Personas Morales.',
+        maximo: 120,
+      },
+      {
+        campo: 'RegistroPatronal',
+        etiqueta: 'Registro patronal (IMSS)',
+        ayuda: 'Una letra y 10 dígitos.',
+        clave: true,
+        maximo: 11,
+      },
     ],
   },
   {
     titulo: 'Domicilio y contacto',
     campos: [
-      { campo: 'DomicilioFiscal', etiqueta: 'Domicilio fiscal', ayuda: 'Calle y número, colonia, municipio y estado.', largo: true, maximo: 300 },
+      {
+        campo: 'DomicilioFiscal',
+        etiqueta: 'Domicilio fiscal',
+        ayuda: 'Calle y número, colonia, municipio y estado.',
+        largo: true,
+        maximo: 300,
+      },
       { campo: 'CodigoPostal', etiqueta: 'Código postal', clave: true, maximo: 5 },
       { campo: 'Telefono', etiqueta: 'Teléfono', ayuda: '10 dígitos.', tipo: 'tel', maximo: 20 },
       { campo: 'Correo', etiqueta: 'Correo', tipo: 'email', maximo: 120 },
@@ -66,12 +91,18 @@ const CAMPOS = SECCIONES.flatMap((s) => s.campos.map((c) => c.campo))
 
 const aFormulario = (empresa: EmpresaGuardada | null) =>
   Object.fromEntries(
-    CAMPOS.map((campo) => [campo, campo === 'PrimaVacacional' ? String(empresa?.PrimaVacacional ?? 25) : (empresa?.[campo] ?? '')]),
+    CAMPOS.map((campo) => [
+      campo,
+      NUMERICOS[campo] ? String(empresa?.[campo] ?? NUMERICOS[campo].porDefecto) : (empresa?.[campo] ?? ''),
+    ]),
   ) as Record<Campo, string>
 
 const aDatos = (form: Record<Campo, string>) =>
   Object.fromEntries(
-    CAMPOS.map((campo) => [campo, campo === 'PrimaVacacional' ? Number(form[campo] || 25) : form[campo].trim() || null]),
+    CAMPOS.map((campo) => {
+      const numerico = NUMERICOS[campo]
+      return [campo, numerico ? Number(form[campo] || numerico.porDefecto) : form[campo].trim() || null]
+    }),
   ) as unknown as DatosEmpresa
 
 function BotonCopiar({ texto }: { texto: string }) {
@@ -82,7 +113,7 @@ function BotonCopiar({ texto }: { texto: string }) {
       variant="ghost"
       size="icon-sm"
       aria-label="Copiar"
-      title="Copiar"
+      data-ayuda="Copiar"
       onClick={() =>
         navigator.clipboard.writeText(texto).then(() => {
           setCopiado(true)
@@ -100,17 +131,31 @@ function Ficha({ empresa }: { empresa: EmpresaGuardada | null }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {SECCIONES.map((seccion, i) => (
-        <section key={seccion.titulo} style={retrasoEscalonado(i)} className={cn('rounded-lg border bg-card p-4 sm:p-5', ENTRADA)}>
+        <section
+          key={seccion.titulo}
+          style={retrasoEscalonado(i)}
+          className={cn('rounded-lg border bg-card p-4 sm:p-5', ENTRADA)}
+        >
           <h2 className="mb-3 text-[0.8125rem] font-semibold">{seccion.titulo}</h2>
           <dl className="divide-y">
-            {seccion.campos.map(({ campo, etiqueta, clave, porcentaje }) => {
+            {seccion.campos.map(({ campo, etiqueta, clave, porcentaje, dinero }) => {
               const guardado = empresa?.[campo]
-              const valor = porcentaje ? `${guardado ?? 25}%` : (guardado as string | null | undefined)
+              const valor = porcentaje
+                ? `${guardado ?? 25}%`
+                : dinero
+                  ? `$${Number(guardado ?? NUMERICOS[campo]?.porDefecto ?? 0).toFixed(2)} diarios`
+                  : (guardado as string | null | undefined)
               return (
                 <div key={campo} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-                    <dd className={cn('break-words whitespace-pre-line', clave && 'font-mono', !valor && 'font-sans text-muted-foreground')}>
+                    <dd
+                      className={cn(
+                        'break-words whitespace-pre-line',
+                        clave && 'font-mono',
+                        !valor && 'font-sans text-muted-foreground',
+                      )}
+                    >
                       {valor || 'Sin capturar'}
                     </dd>
                   </div>
@@ -151,7 +196,7 @@ function Formulario({ empresa, onGuardado, onCancelar }: PropsFormulario) {
         {SECCIONES.map((seccion) => (
           <section key={seccion.titulo} className={cn('flex flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5', ENTRADA)}>
             <h2 className="text-[0.8125rem] font-semibold">{seccion.titulo}</h2>
-            {seccion.campos.map(({ campo, etiqueta, ayuda, clave, largo, tipo, maximo, porcentaje }) => (
+            {seccion.campos.map(({ campo, etiqueta, ayuda, clave, largo, tipo, maximo, porcentaje, dinero }) => (
               <label key={campo} className="flex flex-col gap-1.5 text-sm font-medium">
                 {etiqueta}
                 {largo ? (
@@ -164,8 +209,10 @@ function Formulario({ empresa, onGuardado, onCancelar }: PropsFormulario) {
                   />
                 ) : (
                   <Input
-                    type={porcentaje ? 'number' : (tipo ?? 'text')}
-                    {...(porcentaje ? { min: 25, max: 100, step: 0.01, inputMode: 'decimal' as const } : { maxLength: maximo })}
+                    type={porcentaje || dinero ? 'number' : (tipo ?? 'text')}
+                    {...(porcentaje || dinero
+                      ? { min: NUMERICOS[campo]?.min, max: NUMERICOS[campo]?.max, step: 0.01, inputMode: 'decimal' as const }
+                      : { maxLength: maximo })}
                     autoComplete="off"
                     spellCheck={clave ? false : undefined}
                     className={cn(clave && 'font-mono uppercase')}
@@ -207,17 +254,12 @@ function Formulario({ empresa, onGuardado, onCancelar }: PropsFormulario) {
  */
 function EmpresaPage() {
   const puedeEditar = usePuede('editar', 'Empresa')
-  const [empresa, setEmpresa] = useState<EmpresaGuardada | null>(null)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const consulta = useDatos(['empresa'], getEmpresa)
+  const empresa = consulta.datos ?? null
+  const cargando = consulta.cargando
+  const error = consulta.error && consulta.datos === undefined ? consulta.error.message : null
+  const setEmpresa = (guardada: EmpresaGuardada) => consulta.setDatos(guardada)
   const [editando, setEditando] = useState(false)
-
-  useEffect(() => {
-    getEmpresa()
-      .then(setEmpresa)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setCargando(false))
-  }, [])
 
   return (
     <div className="flex flex-col gap-6">

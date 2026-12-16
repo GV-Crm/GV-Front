@@ -3,6 +3,7 @@ import { useAbility } from '@casl/react'
 import {
   BandageIcon,
   BanknoteIcon,
+  ReceiptIcon,
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
@@ -20,6 +21,8 @@ import {
   UserPenIcon,
   WalletIcon,
   type LucideIcon,
+  FilePenIcon,
+  ScrollTextIcon,
 } from 'lucide-react'
 
 /*
@@ -43,6 +46,7 @@ export type Recurso =
   | 'Incapacidad'
   | 'Empleado'
   | 'DatosPersonales'
+  | 'Bitacora'
   | 'Permiso'
   | 'Contrasena'
   | 'Checador'
@@ -61,12 +65,36 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'justificar', recurso: 'Falta', texto: 'Justificar faltas', icono: FileCheckIcon },
   { accion: 'autorizar', recurso: 'Salida', texto: 'Dar permiso para salir antes', icono: DoorOpenIcon },
   { accion: 'registrar', recurso: 'Checada', texto: 'Registrar entradas, salidas y horas extra a mano', icono: ClockArrowUpIcon },
-  { accion: 'editar', recurso: 'Horario', texto: 'Asignar el horario de entrada y salida de los trabajadores', icono: CalendarClockIcon },
+  {
+    accion: 'editar',
+    recurso: 'Horario',
+    texto: 'Asignar el horario de entrada y salida de los trabajadores',
+    icono: CalendarClockIcon,
+  },
   { accion: 'gestionar', recurso: 'Vacaciones', texto: 'Registrar vacaciones de los trabajadores', icono: PalmtreeIcon },
   { accion: 'gestionar', recurso: 'Incapacidad', texto: 'Registrar incapacidades de los trabajadores', icono: BandageIcon },
+  { accion: 'editar', recurso: 'Falta', texto: 'Editar el motivo y el archivo de las faltas justificadas', icono: FilePenIcon },
+  { accion: 'editar', recurso: 'Vacaciones', texto: 'Editar la nota y el oficio de las vacaciones', icono: FilePenIcon },
+  {
+    accion: 'editar',
+    recurso: 'Incapacidad',
+    texto: 'Editar la leyenda y el comprobante de las incapacidades',
+    icono: FilePenIcon,
+  },
   { accion: 'gestionar', recurso: 'Empleado', texto: 'Dar de alta y de baja trabajadores', icono: UserCogIcon },
   { accion: 'editar', recurso: 'Empleado', texto: 'Editar el perfil de los trabajadores', icono: UserPenIcon },
-  { accion: 'gestionar', recurso: 'DatosPersonales', texto: 'Ver y editar datos personales de los trabajadores', icono: IdCardIcon },
+  {
+    accion: 'gestionar',
+    recurso: 'DatosPersonales',
+    texto: 'Ver y editar datos personales de los trabajadores',
+    icono: IdCardIcon,
+  },
+  {
+    accion: 'ver',
+    recurso: 'Bitacora',
+    texto: 'Ver quién consultó o cambió los datos personales',
+    icono: ScrollTextIcon,
+  },
   { accion: 'gestionar', recurso: 'Permiso', texto: 'Administrar permisos y cuentas', icono: ShieldCheckIcon },
   { accion: 'cambiar', recurso: 'Contrasena', texto: 'Cambiar la contraseña de las cuentas', icono: KeyRoundIcon },
   { accion: 'gestionar', recurso: 'Checador', texto: 'Revisar y autorizar el checador', icono: ScanFaceIcon },
@@ -74,7 +102,18 @@ export const PERMISOS: { accion: Accion; recurso: Recurso; texto: string; icono:
   { accion: 'editar', recurso: 'Empresa', texto: 'Editar los datos de la empresa', icono: BuildingIcon },
   { accion: 'ver', recurso: 'Inventario', texto: 'Ver el inventario', icono: PackageIcon },
   { accion: 'ver', recurso: 'Finanzas', texto: 'Ver las finanzas', icono: WalletIcon },
-  { accion: 'editar', recurso: 'Finanzas', texto: 'Cambiar cuánto se le paga a cada trabajador', icono: BanknoteIcon },
+  {
+    accion: 'editar',
+    recurso: 'Finanzas',
+    texto: 'Cambiar cuánto se le paga a cada trabajador, externo y proveedor',
+    icono: BanknoteIcon,
+  },
+  {
+    accion: 'registrar',
+    recurso: 'Finanzas',
+    texto: 'Registrar pagos a proveedores y externos, y cobros a clientes',
+    icono: ReceiptIcon,
+  },
 ]
 
 export function crearAbility(reglas: Regla[]): AppAbility {

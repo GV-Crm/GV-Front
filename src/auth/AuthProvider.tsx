@@ -5,6 +5,7 @@ import { ErrorApi, EVENTO_PERMISO_NEGADO, pedirJson } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { AuthContext, type Perfil } from './auth-context'
 import { crearAbility } from './permisos'
+import { clienteConsultas } from '@/lib/consultas'
 
 /** sinAcceso: el backend negó el acceso (403). Si es false con error, fue falla de conexión y se puede reintentar. */
 type PerfilCargado = { usuarioId: string; perfil: Perfil | null; error: string | null; sinAcceso: boolean }
@@ -62,6 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Por id de usuario y no por token: el token se renueva cada hora y no hace falta volver a pedir el rol.
   const usuarioId = session?.user.id
+
+  // Al cerrar sesión o entrar con otra cuenta se borran los datos guardados de la anterior.
+  const ultimoUsuario = useRef(usuarioId)
+  useEffect(() => {
+    if (ultimoUsuario.current !== usuarioId) clienteConsultas.clear()
+    ultimoUsuario.current = usuarioId
+  }, [usuarioId])
 
   useEffect(() => {
     if (!usuarioId) return

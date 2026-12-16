@@ -118,7 +118,7 @@ function PermisoSalida({ uuid, dia, onCambio, compacto = false }: Props) {
           variant="ghost"
           size="icon-sm"
           className="text-muted-foreground hover:text-foreground"
-          title="Permiso de salida: darle 10 minutos para checar su salida antes de su hora"
+          data-ayuda="Permiso de salida: darle 10 minutos para checar su salida antes de su hora"
           aria-label="Permiso de salida"
           onClick={() => setAbierto(true)}
         >

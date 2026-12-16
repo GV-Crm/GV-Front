@@ -1,9 +1,9 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon, TimerIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { ESTADOS } from './estados'
-import { formatHorasMinutos } from './formatHora'
+import { formatHorasMinutos, horasExtraCompletas } from './formatHora'
 import { ESTADOS_SEMANA, esSemanaActual, rangoCorto, rangoSemana, type Semana } from './semanas'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { COLOR_SECCION } from '@/lib/colores-seccion'
@@ -22,19 +22,19 @@ function GraficaDias({ semana }: { semana: Semana }) {
         const estilo = fila ? ESTADOS[fila.dia.estado] : null
         return (
           <div key={clave} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5">
-            <span className="text-[0.6875rem] font-medium tabular-nums text-muted-foreground">
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
               {horas ? formatHorasMinutos(horas.total) : '—'}
             </span>
             <div
               className="flex w-full max-w-12 flex-1 flex-col justify-end overflow-hidden rounded-md bg-muted/60"
               title={
                 horas
-                  ? `Jornada ${formatHorasMinutos(horas.jornada)}${horas.extra ? ` · Extra +${formatHorasMinutos(horas.extra)}` : ''}`
+                  ? `Jornada ${formatHorasMinutos(horas.jornada)}${horas.extra ? ` · Extra +${formatHorasMinutos(horas.extra)} (${horasExtraCompletas(horas.extra)} h ${horasExtraCompletas(horas.extra) === 1 ? 'cumplida' : 'cumplidas'})` : ''}`
                   : (estilo?.etiqueta ?? 'Sin registro')
               }
             >
-              {horas && horas.extra > 0 && (
-                <div className="w-full bg-primary" style={{ height: `${(horas.extra / maximo) * 100}%` }} />
+              {horas && horas.extraCuenta > 0 && (
+                <div className="w-full bg-primary" style={{ height: `${(horas.extraCuenta / maximo) * 100}%` }} />
               )}
               {horas && <div className="w-full bg-emerald-600" style={{ height: `${(horas.jornada / maximo) * 100}%` }} />}
             </div>
@@ -71,7 +71,10 @@ function ResumenSemanal({
   seleccionada: string | undefined
   onSeleccionar: (clave: string) => void
 }) {
-  const indice = Math.max(0, semanas.findIndex((s) => s.clave === seleccionada))
+  const indice = Math.max(
+    0,
+    semanas.findIndex((s) => s.clave === seleccionada),
+  )
   const semana = semanas[indice]
   if (!semana) return null
   const maximoMes = Math.max(1, ...semanas.map((s) => s.total))
@@ -80,10 +83,7 @@ function ResumenSemanal({
 
   return (
     <section className="space-y-3">
-      <div
-        style={retrasoEscalonado(0)}
-        className={cn('rounded-lg border bg-card p-4', ENTRADA)}
-      >
+      <div style={retrasoEscalonado(0)} className={cn('rounded-lg border bg-card p-4', ENTRADA)}>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-muted-foreground">
@@ -99,7 +99,7 @@ function ResumenSemanal({
               variant="outline"
               size="icon"
               aria-label="Semana anterior"
-              title="Semana anterior"
+              data-ayuda="Semana anterior"
               disabled={indice === 0}
               onClick={() => onSeleccionar(semanas[indice - 1].clave)}
             >
@@ -109,7 +109,7 @@ function ResumenSemanal({
               variant="outline"
               size="icon"
               aria-label="Semana siguiente"
-              title="Semana siguiente"
+              data-ayuda="Semana siguiente"
               disabled={indice === semanas.length - 1}
               onClick={() => onSeleccionar(semanas[indice + 1].clave)}
             >
@@ -120,36 +120,49 @@ function ResumenSemanal({
 
         <div className="grid gap-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-8">
           <div className="space-y-4">
-            <div>
-              <p className={cn('text-4xl font-semibold tracking-tight tabular-nums')}>
-                {formatHorasMinutos(semana.total)}
+            <div title="Tiempo extra de la semana (después de su hora de salida)">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                <TimerIcon className="size-3.5" />
+                Tiempo extra
               </p>
-              <p className="text-sm text-muted-foreground">horas trabajadas en la semana</p>
+              <p
+                className={cn(
+                  'text-4xl font-semibold tracking-tight tabular-nums',
+                  semana.extra ? 'text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {semana.extra ? `+${formatHorasMinutos(semana.extra)}` : '—'}
+              </p>
+              {semana.extraRegistrado !== semana.extra && (
+                <p className="text-xs text-muted-foreground tabular-nums" title="Solo cuentan las horas completas de cada día">
+                  de +{formatHorasMinutos(semana.extraRegistrado)} registradas
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-3 gap-3">
+              <Dato titulo="Trabajadas" valor={formatHorasMinutos(semana.total)} />
               <Dato titulo="Jornada" valor={formatHorasMinutos(semana.jornada)} />
-              <Dato
-                titulo="Extra"
-                valor={semana.extra ? `+${formatHorasMinutos(semana.extra)}` : '—'}
-                className={semana.extra ? 'text-primary' : 'text-muted-foreground'}
-              />
               <Dato titulo="Por día" valor={formatHorasMinutos(promedio)} />
             </div>
             {estados.length > 0 ? (
               <ul className="flex flex-wrap gap-1.5">
                 {estados.map((e) => (
-                  <li key={e} className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', ESTADOS[e].badge)}>
+                  <li
+                    key={e}
+                    className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', ESTADOS[e].badge)}
+                  >
                     <span className="tabular-nums">{semana.estados[e]}</span>
                     {ESTADOS[e].etiqueta}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-muted-foreground">Sin asistencias registradas esta semana.</p>
+              <p className="text-xs text-muted-foreground">Sin asistencias</p>
             )}
             {semana.incompletos > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {semana.incompletos === 1 ? '1 día sin contar' : `${semana.incompletos} días sin contar`} (falta entrada o salida)
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Les falta la entrada o la salida">
+                <CircleAlertIcon className="size-3.5 text-amber-500" />
+                {semana.incompletos} sin contar
               </p>
             )}
           </div>
@@ -161,7 +174,7 @@ function ResumenSemanal({
                 <span className="size-2.5 rounded-sm bg-emerald-600" /> Jornada
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-primary" /> Tiempo extra
+                <span className="size-2.5 rounded-sm bg-primary" /> Extra
               </span>
             </p>
           </div>
@@ -197,9 +210,7 @@ function ResumenSemanal({
               </span>
               <span className="text-base font-semibold tabular-nums">
                 {s.diasConHoras ? formatHorasMinutos(s.total) : '—'}
-                {s.extra > 0 && (
-                  <span className="ml-1 text-xs font-medium text-primary">+{formatHorasMinutos(s.extra)}</span>
-                )}
+                {s.extra > 0 && <span className="ml-1 text-xs font-medium text-primary">+{formatHorasMinutos(s.extra)}</span>}
               </span>
               <span className="h-1 overflow-hidden rounded-full bg-muted">
                 <span

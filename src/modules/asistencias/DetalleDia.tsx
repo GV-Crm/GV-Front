@@ -3,7 +3,6 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   AlarmClockIcon,
-  CoffeeIcon,
   DoorOpenIcon,
   LogInIcon,
   LogOutIcon,
@@ -12,22 +11,31 @@ import {
   BandageIcon,
   ScanFaceIcon,
   TimerIcon,
-  UtensilsIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
 import { ESTADOS, MINUTOS_PARA_FALTA } from './estados'
-import { describirFechas, esManual, fechaDesdeClave, formatDuracion, formatHora, horaMas, horasDelDia } from './formatHora'
+import {
+  describirFechas,
+  esManual,
+  fechaDesdeClave,
+  formatDuracion,
+  formatHora,
+  horaMas,
+  horasDelDia,
+  horasExtraCompletas,
+} from './formatHora'
 import type { DiaCalendario, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import { ENTRADA } from '@/lib/animaciones'
+import ArchivoAdjunto from '@/components/ArchivoAdjunto'
 
 type Paso = { titulo: string; hora: string | null; icono: LucideIcon; obligatorio: boolean; manual?: boolean }
 
 /** Etiqueta para una hora que se registró a mano (falló el checador). */
 function EtiquetaManual() {
   return (
-    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-foreground dark:bg-muted/400/20">
+    <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground dark:bg-muted/400/20">
       a mano
     </span>
   )
@@ -41,7 +49,11 @@ function LineaDeTiempo({ pasos }: { pasos: Paso[] }) {
       {pasos.map((paso, i) => {
         const faltante = paso.obligatorio && !paso.hora
         return (
-          <li key={paso.titulo} style={{ animationDelay: `${150 + i * 200}ms` }} className={cn('relative flex items-center gap-3', ENTRADA)}>
+          <li
+            key={paso.titulo}
+            style={{ animationDelay: `${150 + i * 200}ms` }}
+            className={cn('relative flex items-center gap-3', ENTRADA)}
+          >
             <span
               className={cn(
                 'z-10 flex size-8 items-center justify-center rounded-full border bg-background',
@@ -59,7 +71,9 @@ function LineaDeTiempo({ pasos }: { pasos: Paso[] }) {
                   <span className="font-semibold tabular-nums">{formatHora(paso.hora)}</span>
                 </span>
               ) : (
-                <span className={cn('text-sm', faltante ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+                <span
+                  className={cn('text-sm', faltante ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
+                >
                   {faltante ? 'Sin registrar' : '—'}
                 </span>
               )}
@@ -82,6 +96,8 @@ type Props = {
   incapacidadProgramada?: PeriodoIncapacidad | null
   /** Las checadas a mano del día y, con permiso, el formulario para registrarlas. */
   checadasManuales?: ReactNode
+  /** Trabajador del día: con él se ven (y, con permiso, se adjuntan) los archivos de respaldo. */
+  uuid?: string
 }
 
 function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapacidad; programada: boolean }) {
@@ -92,10 +108,19 @@ function PeriodoDeIncapacidad({ periodo, programada }: { periodo: PeriodoIncapac
         {programada ? 'Incapacidad programada' : 'Con incapacidad'}
       </p>
       <p>
-        <span className="text-muted-foreground">Incapacidad de {periodo.Dias} {periodo.Dias === 1 ? 'día' : 'días'}: </span>
+        <span className="text-muted-foreground">
+          Incapacidad de {periodo.Dias} {periodo.Dias === 1 ? 'día' : 'días'}:{' '}
+        </span>
         {describirFechas(periodo.Fechas)}
       </p>
-      {periodo.Nota && <p className="text-sm break-words whitespace-pre-line">{periodo.Nota}</p>}
+      <ArchivoAdjunto
+        referencia={{ tipo: 'incapacidad', id: periodo.id }}
+        ruta={periodo.Documento}
+        texto={periodo.Nota}
+        mostrarTexto={(nota) => nota && <p className="text-sm break-words whitespace-pre-line">{nota}</p>}
+        etiqueta="Comprobante"
+        nombreArchivo={`Comprobante incapacidad ${periodo.Desde}`}
+      />
     </div>
   )
 }
@@ -108,15 +133,24 @@ function PeriodoDeVacaciones({ periodo, programada }: { periodo: PeriodoVacacion
         {programada ? 'Vacaciones programadas' : 'De vacaciones'}
       </p>
       <p>
-        <span className="text-muted-foreground">Solicitud de {periodo.Dias} {periodo.Dias === 1 ? 'día' : 'días'}: </span>
+        <span className="text-muted-foreground">
+          Solicitud de {periodo.Dias} {periodo.Dias === 1 ? 'día' : 'días'}:{' '}
+        </span>
         {describirFechas(periodo.Fechas)}
       </p>
-      {periodo.Nota && <p className="text-xs break-words text-muted-foreground">{periodo.Nota}</p>}
+      <ArchivoAdjunto
+        referencia={{ tipo: 'vacaciones', id: periodo.id }}
+        ruta={periodo.Documento}
+        texto={periodo.Nota}
+        mostrarTexto={(nota) => nota && <p className="text-xs break-words text-muted-foreground">{nota}</p>}
+        etiqueta="Oficio"
+        nombreArchivo={`Oficio vacaciones ${periodo.Desde}`}
+      />
     </div>
   )
 }
 
-function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, checadasManuales }: Props) {
+function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, checadasManuales, uuid }: Props) {
   if (!fecha) {
     return (
       <div className={cn('flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground', ENTRADA)}>
@@ -142,8 +176,7 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
   const periodoIncapacidad = dia?.incapacidad ?? incapacidadProgramada ?? null
   // De vacaciones o con incapacidad no se muestra el motivo de una falta guardada antes de registrarlas.
   const sinFalta = dia?.estado === 'vacaciones' || dia?.estado === 'incapacidad'
-  const motivos =
-    sinFalta ? [] : [...new Set(dia?.registros.map((r) => r.Estado?.Motivo.trim()).filter(Boolean))]
+  const motivos = sinFalta ? [] : [...new Set(dia?.registros.map((r) => r.Estado?.Motivo.trim()).filter(Boolean))]
   // Solo las faltas justificadas tienen este texto.
   const justificacion = dia?.registros.find((r) => r.Justificacion)
 
@@ -165,9 +198,22 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       {justificacion && (
         <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm dark:bg-muted/400/10">
           <p className="text-xs font-semibold text-foreground">Motivo de la justificación</p>
-          <p className="break-words whitespace-pre-line">{justificacion.Justificacion}</p>
           {justificacion.JustificadoPor && (
             <p className="text-xs text-muted-foreground">Justificó: {justificacion.JustificadoPor}</p>
+          )}
+          {uuid && fecha ? (
+            <ArchivoAdjunto
+              key={justificacion.Documento ?? 'sin'}
+              referencia={{ tipo: 'falta', uuid, fecha }}
+              ruta={dia?.registros.find((r) => r.Documento)?.Documento}
+              texto={justificacion.Justificacion}
+              mostrarTexto={(motivo) => <p className="break-words whitespace-pre-line">{motivo}</p>}
+              etiqueta="Archivo"
+              nombreArchivo={`Justificante falta ${fecha}`}
+              className="pt-1"
+            />
+          ) : (
+            <p className="break-words whitespace-pre-line">{justificacion.Justificacion}</p>
           )}
         </div>
       )}
@@ -176,10 +222,20 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
       {dia && dia.estado !== 'justificada' && !sinFalta && (
         <LineaDeTiempo
           pasos={[
-            { titulo: 'Entrada', hora: horas.entrada, icono: LogInIcon, obligatorio: asistio, manual: esManual(dia, horas.entrada) },
-            { titulo: 'Inicio de comida', hora: horas.inicioComida, icono: UtensilsIcon, obligatorio: false },
-            { titulo: 'Fin de comida', hora: horas.finComida, icono: CoffeeIcon, obligatorio: false },
-            { titulo: 'Salida', hora: horas.salida, icono: LogOutIcon, obligatorio: asistio, manual: esManual(dia, horas.salida) },
+            {
+              titulo: 'Entrada',
+              hora: horas.entrada,
+              icono: LogInIcon,
+              obligatorio: asistio,
+              manual: esManual(dia, horas.entrada),
+            },
+            {
+              titulo: 'Salida',
+              hora: horas.salida,
+              icono: LogOutIcon,
+              obligatorio: asistio,
+              manual: esManual(dia, horas.salida),
+            },
           ]}
         />
       )}
@@ -234,7 +290,22 @@ function DetalleDia({ fecha, dia, accion, programada, incapacidadProgramada, che
               <TimerIcon className="size-4" />
               Tiempo extra
             </span>
-            <span className="font-semibold tabular-nums">{formatDuracion(dia.minutosExtra)}</span>
+            <span className="text-right tabular-nums">
+              <span className="block font-semibold">{formatDuracion(dia.minutosExtra)}</span>
+              {dia.extra.fin && (
+                <span
+                  className={cn(
+                    'block text-xs',
+                    horasExtraCompletas(dia.minutosExtra) ? 'text-primary' : 'text-amber-600 dark:text-amber-400',
+                  )}
+                  title="En la semana solo cuentan las horas extra completas"
+                >
+                  {horasExtraCompletas(dia.minutosExtra)
+                    ? `${horasExtraCompletas(dia.minutosExtra)} h ${horasExtraCompletas(dia.minutosExtra) === 1 ? 'cumplida' : 'cumplidas'}`
+                    : 'No completa 1 h: no cuenta'}
+                </span>
+              )}
+            </span>
           </p>
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
             {dia.extra.cuentaDesde ? (

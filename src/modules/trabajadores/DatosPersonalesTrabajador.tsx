@@ -4,6 +4,8 @@ import { es } from 'date-fns/locale'
 import { CheckIcon, IdCardIcon, Loader2Icon } from 'lucide-react'
 import { getDatosPersonales, guardarDatosPersonales, type DatosPersonalesGuardados } from './api'
 import CamposDatosPersonales from './CamposDatosPersonales'
+import BitacoraTrabajador from './BitacoraTrabajador'
+import { usePuede } from '@/auth/permisos'
 import { aDatos, aFormulario, FORM_VACIO, type FormDatosPersonales } from './datosPersonales'
 import { cn } from 'cn'
 import { EstatusBadge } from '@/modules/asistencias/componentes'
@@ -35,6 +37,7 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
   const [cargando, setCargando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const puedeVerBitacora = usePuede('ver', 'Bitacora')
 
   async function cambiarAbierto(valor: boolean) {
     setAbierto(valor)
@@ -71,14 +74,22 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
   return (
     <Dialog open={abierto} onOpenChange={cambiarAbierto}>
       <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Información personal de ${empleado.Nombre}`} title="Información personal" />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label={`Información personal de ${empleado.Nombre}`}
+            data-ayuda="Información personal"
+          />
+        }
       >
         <IdCardIcon />
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-3xl">
         <form onSubmit={guardar} className="flex min-h-0 flex-1 flex-col">
-          {/* Encabezado: a quién se le capturan los datos, con su ID del checador a la vista. */}
+          {/* Encabezado: a quién se le capturan los datos, con su PIN del checador a la vista. */}
           <DialogHeader className="flex-row items-center gap-3">
             <Avatar
               nombre={empleado.Nombre}
@@ -91,7 +102,7 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
                 {!empleado.Activo && <EstatusBadge activo={false} />}
               </DialogTitle>
               <DialogDescription className="truncate">
-                Información personal · {empleado.Area?.trim() || 'Sin área'} · ID {empleado.PinChecador} en el checador
+                Información personal · {empleado.Area?.trim() || 'Sin área'} · PIN {empleado.PinChecador} en el checador
               </DialogDescription>
             </div>
           </DialogHeader>
@@ -117,13 +128,18 @@ function DatosPersonalesTrabajador({ empleado }: { empleado: Empleado }) {
           <DialogFooter className="sm:items-center">
             {guardado?.ActualizadoEn && (
               <p className="text-xs text-muted-foreground sm:mr-auto">
-                Actualizado el {format(new Date(guardado.ActualizadoEn), "d MMM yyyy, HH:mm", { locale: es })}
+                Actualizado el {format(new Date(guardado.ActualizadoEn), 'd MMM yyyy, HH:mm', { locale: es })}
                 {guardado.ActualizadoPor && ` · ${guardado.ActualizadoPor}`}
               </p>
             )}
+            {puedeVerBitacora && <BitacoraTrabajador empleado={empleado} />}
             <DialogClose render={<Button type="button" variant="ghost" />}>Cancelar</DialogClose>
             <Button type="submit" disabled={guardando || cargando}>
-              {guardando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CheckIcon data-icon="inline-start" />}
+              {guardando ? (
+                <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <CheckIcon data-icon="inline-start" />
+              )}
               Guardar
             </Button>
           </DialogFooter>

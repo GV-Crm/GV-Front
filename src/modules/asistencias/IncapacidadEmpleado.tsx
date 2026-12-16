@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { es } from 'date-fns/locale'
 import {
   BandageIcon,
@@ -12,8 +12,11 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import { getIncapacidades, quitarIncapacidad, registrarIncapacidad } from './api'
+import ArchivoAdjunto from '@/components/ArchivoAdjunto'
+import CampoArchivo, { AvisoArchivoFallido } from '@/components/CampoArchivo'
+import { subirDocumento } from '@/lib/documentos'
 import { claveFecha, describirFechas, diasLaborablesEntre, fechaDesdeClave } from './formatHora'
-import type { Incapacidades, PeriodoIncapacidad } from './types'
+import type { PeriodoIncapacidad } from './types'
 import { usePuede } from '@/auth/permisos'
 import Segmentos from '@/components/Segmentos'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
@@ -23,11 +26,13 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
 import Ayuda from '@/components/Ayuda'
+import { useDatos } from '@/lib/consultas'
 
 const MAX_LEYENDA = 500
 const textoDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
 /** "lun 26 oct" */
-const diaCorto = (clave: string) => fechaDesdeClave(clave).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
+const diaCorto = (clave: string) =>
+  fechaDesdeClave(clave).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
 
 type Modo = 'seguidos' | 'salteados'
 const MODOS = [
@@ -37,7 +42,8 @@ const MODOS = [
 
 function etapa(periodo: PeriodoIncapacidad, hoy: string) {
   if (periodo.Desde > hoy) return { texto: 'Programada', clase: 'bg-muted text-muted-foreground' }
-  if (periodo.Hasta >= hoy) return { texto: 'En curso', clase: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200' }
+  if (periodo.Hasta >= hoy)
+    return { texto: 'En curso', clase: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200' }
   return { texto: 'Terminada', clase: 'bg-muted text-muted-foreground' }
 }
 
@@ -74,14 +80,30 @@ function FilaIncapacidad({ periodo, hoy, onQuitada }: { periodo: PeriodoIncapaci
           <p className="text-xs text-muted-foreground">
             {textoDias(periodo.Dias)} laborables{periodo.RegistradoPor && ` · registró ${periodo.RegistradoPor}`}
           </p>
-          {periodo.Nota ? (
-            <p className="mt-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm break-words whitespace-pre-line">{periodo.Nota}</p>
-          ) : (
-            <p className="mt-1 text-xs text-muted-foreground italic">Sin leyenda.</p>
-          )}
+          <ArchivoAdjunto
+            referencia={{ tipo: 'incapacidad', id: periodo.id }}
+            ruta={periodo.Documento}
+            texto={periodo.Nota}
+            mostrarTexto={(nota) =>
+              nota ? (
+                <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-sm break-words whitespace-pre-line">{nota}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground italic">Sin leyenda.</p>
+              )
+            }
+            etiqueta="Comprobante"
+            nombreArchivo={`Comprobante incapacidad ${periodo.Desde}`}
+            className="mt-1.5"
+          />
         </div>
         {puedeGestionar && !confirmando && (
-          <Button variant="ghost" size="icon-sm" aria-label="Quitar esta incapacidad" title="Quitar" onClick={() => setConfirmando(true)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Quitar esta incapacidad"
+            data-ayuda="Quitar"
+            onClick={() => setConfirmando(true)}
+          >
             <Trash2Icon />
           </Button>
         )}
@@ -90,13 +112,19 @@ function FilaIncapacidad({ periodo, hoy, onQuitada }: { periodo: PeriodoIncapaci
       {confirmando && (
         <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 sm:ml-11 dark:border-red-500/30 dark:bg-red-500/10">
           <p className="text-sm font-medium">¿Quitar esta incapacidad?</p>
-          <p className="mt-1 text-xs text-muted-foreground">Esos días vuelven a contar normal: si no checó, aparecerán como falta.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Esos días vuelven a contar normal: si no checó, aparecerán como falta.
+          </p>
           <div className="mt-2 flex justify-end gap-2">
             <Button variant="ghost" size="sm" disabled={quitando} onClick={() => setConfirmando(false)}>
               Cancelar
             </Button>
             <Button size="sm" disabled={quitando} className="bg-red-700 text-white hover:bg-red-800" onClick={quitar}>
-              {quitando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <Trash2Icon data-icon="inline-start" />}
+              {quitando ? (
+                <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <Trash2Icon data-icon="inline-start" />
+              )}
               Sí, quitar
             </Button>
           </div>
@@ -125,6 +153,8 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
   const [salteados, setSalteados] = useState<string[]>([])
   const [leyenda, setLeyenda] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [archivoFallido, setArchivoFallido] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const fechas = modo === 'seguidos' ? diasLaborablesEntre(desde, hasta) : salteados
@@ -143,13 +173,23 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
     setEnviando(true)
     setError(null)
     try {
-      await registrarIncapacidad(uuid, fechas, leyenda.trim() || undefined)
+      const registro = await registrarIncapacidad(uuid, fechas, leyenda.trim() || undefined)
+      if (archivo) {
+        try {
+          await subirDocumento({ tipo: 'incapacidad', id: registro.id }, archivo)
+        } catch (err) {
+          setArchivoFallido(err instanceof Error ? err.message : 'No se pudo subir el archivo.')
+          return
+        }
+      }
       onRegistrada()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo registrar la incapacidad')
       setEnviando(false)
     }
   }
+
+  if (archivoFallido) return <AvisoArchivoFallido motivo={archivoFallido} onListo={onRegistrada} />
 
   return (
     <form onSubmit={registrar} className="space-y-3">
@@ -159,7 +199,13 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Desde
-            <Input type="date" required min={ingreso ?? undefined} value={desde} onChange={(e) => cambiarRango(e.target.value, hasta)} />
+            <Input
+              type="date"
+              required
+              min={ingreso ?? undefined}
+              value={desde}
+              onChange={(e) => cambiarRango(e.target.value, hasta)}
+            />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Hasta (incluido)
@@ -225,6 +271,8 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
         />
       </label>
 
+      <CampoArchivo etiqueta="Comprobante de la incapacidad" archivo={archivo} onCambio={setArchivo} disabled={enviando} />
+
       {fechas.length > 0 && (
         <p className="text-sm">
           Son <span className="font-semibold">{textoDias(fechas.length)}</span>
@@ -240,8 +288,8 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
         <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <span>
-            {describirFechas(enVacaciones)} {enVacaciones.length === 1 ? 'está' : 'están'} de vacaciones. Si la incapacidad cae ahí,
-            quita primero esas vacaciones en la pestaña Vacaciones.
+            {describirFechas(enVacaciones)} {enVacaciones.length === 1 ? 'está' : 'están'} de vacaciones. Si la incapacidad cae
+            ahí, quita primero esas vacaciones en la pestaña Vacaciones.
           </span>
         </p>
       )}
@@ -258,7 +306,11 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
           className="w-full sm:w-auto"
           disabled={enviando || fechas.length === 0 || repetidas.length > 0 || enVacaciones.length > 0 || antesDeIngreso}
         >
-          {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CalendarPlusIcon data-icon="inline-start" />}
+          {enviando ? (
+            <Loader2Icon data-icon="inline-start" className="animate-spin" />
+          ) : (
+            <CalendarPlusIcon data-icon="inline-start" />
+          )}
           Registrar incapacidad
         </Button>
       </div>
@@ -273,32 +325,18 @@ function FormularioIncapacidad({ uuid, ingreso, conIncapacidad, deVacaciones, on
  */
 function IncapacidadEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => void }) {
   const puedeGestionar = usePuede('gestionar', 'Incapacidad')
-  const [datos, setDatos] = useState<Incapacidades | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  // Cambia tras registrar o quitar, para volver a pedir la lista y reiniciar el formulario.
+  const consulta = useDatos(['incapacidades', uuid], () => getIncapacidades(uuid))
+  const datos = consulta.datos ?? null
+  const error = consulta.error?.message ?? null
+  // Cambia tras registrar o quitar, para reiniciar el formulario.
   const [version, setVersion] = useState(0)
-
-  useEffect(() => {
-    let vigente = true
-    getIncapacidades(uuid)
-      .then((d) => {
-        if (!vigente) return
-        setDatos(d)
-        setError(null)
-      })
-      .catch((err) => {
-        if (vigente) setError(err instanceof Error ? err.message : 'No se pudieron cargar las incapacidades')
-      })
-    return () => {
-      vigente = false
-    }
-  }, [uuid, version])
 
   const conIncapacidad = useMemo(() => new Set(datos?.periodos.flatMap((p) => p.Fechas)), [datos])
   const deVacaciones = useMemo(() => new Set(datos?.diasDeVacaciones), [datos])
 
   const cambio = () => {
     setVersion((v) => v + 1)
+    consulta.recargar()
     onCambio()
   }
 

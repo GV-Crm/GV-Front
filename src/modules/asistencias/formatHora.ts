@@ -46,9 +46,11 @@ export function describirFechas(fechas: string[]): string {
   if (fechas.length === 1) return format(primera, "EEEE d 'de' MMMM", { locale: es })
 
   const seguidas = diasLaborablesEntre(fechas[0], fechas[fechas.length - 1]).length === fechas.length
-  if (seguidas) return `del ${format(primera, 'd', { locale: es })}${primera.getMonth() === ultima.getMonth() ? '' : ` de ${format(primera, 'MMM', { locale: es })}`} al ${diaMes(ultima)}`
+  if (seguidas)
+    return `del ${format(primera, 'd', { locale: es })}${primera.getMonth() === ultima.getMonth() ? '' : ` de ${format(primera, 'MMM', { locale: es })}`} al ${diaMes(ultima)}`
 
-  if (fechas.length > MAX_FECHAS_EN_TEXTO) return `${fechas.length} días salteados entre el ${diaMes(primera)} y el ${diaMes(ultima)}`
+  if (fechas.length > MAX_FECHAS_EN_TEXTO)
+    return `${fechas.length} días salteados entre el ${diaMes(primera)} y el ${diaMes(ultima)}`
   const nombres = fechas.map((f) => format(fechaDesdeClave(f), "EEE d 'de' MMM", { locale: es }))
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
 }
@@ -83,14 +85,11 @@ export function fechaDeRegistro(r: { HoraEntrada: string | null; HoraSalida: str
 
 /**
  * Horas del día. Entrada y salida las calcula el backend (incluyen las marcas del checador y no cuentan el
- * tiempo extra); la comida sale de los registros capturados.
+ * tiempo extra). No se registra comida.
  */
 export function horasDelDia(dia: DiaCalendario | undefined) {
-  const primera = (campo: 'InicioComida' | 'FinComida') => dia?.registros.find((r) => r[campo])?.[campo] ?? null
   return {
     entrada: dia?.entrada ?? null,
-    inicioComida: primera('InicioComida'),
-    finComida: primera('FinComida'),
     salida: dia?.salida ?? null,
   }
 }
@@ -104,10 +103,11 @@ function mismaFechaA(referencia: string, hora: string) {
 
 /**
  * Tiempo trabajado de un día, en minutos. null si no tiene entrada y salida.
- * - jornada: de la entrada a la salida normal, sin la comida. Si llegó más de 1 h antes de su hora de entrada,
- *   cuenta desde 1 h antes; si hizo tiempo extra, la jornada termina en su hora de salida (desde ahí es extra).
- * - comida: entre las dos primeras checadas que hay entre la entrada y la salida (salió a comer y regresó).
- * - extra: el tiempo extra que calculó el backend. total = jornada + extra.
+ * - jornada: de la entrada a la salida normal (no se descuenta comida). Cuenta desde 1 h antes de su hora de
+ *   entrada como máximo; si hizo tiempo extra, la jornada termina en su hora de salida (desde ahí es extra).
+ * - extra: el tiempo extra que calculó el backend (se muestra tal cual).
+ * - extraCuenta: solo las horas completas de ese extra (ver horasExtraCompletas); es lo que se suma en la semana.
+ * - total = jornada + extraCuenta.
  */
 export function minutosTrabajados(dia: DiaCalendario) {
   if (!dia.entrada || !dia.salida) return null
@@ -118,15 +118,17 @@ export function minutosTrabajados(dia: DiaCalendario) {
     if (dia.minutosExtra > 0) salida = Math.min(salida, mismaFechaA(dia.entrada, dia.horario.salida))
   }
   if (!(salida > entrada)) return null
-  // Las que el checador marcó de más no son comida.
-  const ignoradas = new Set(dia.ignoradas ?? [])
-  const intermedias = dia.checadas
-    .filter((c) => !ignoradas.has(c))
-    .map(Date.parse)
-    .filter((ms) => ms > entrada && ms < salida)
-  const comida = intermedias.length >= 2 ? Math.floor((intermedias[1] - intermedias[0]) / 60_000) : 0
-  const jornada = Math.floor((salida - entrada) / 60_000) - comida
-  return { jornada, comida, extra: dia.minutosExtra, total: jornada + dia.minutosExtra }
+  const jornada = Math.floor((salida - entrada) / 60_000)
+  const extraCuenta = horasExtraCompletas(dia.minutosExtra) * 60
+  return { jornada, extra: dia.minutosExtra, extraCuenta, total: jornada + extraCuenta }
+}
+
+/**
+ * Horas extra completas que cumplió en un día: si no completa una hora, ese rato no se toma en cuenta en la semana
+ * (se sigue mostrando). Ej. 1:45 → 1 h; 0:40 → 0 h.
+ */
+export function horasExtraCompletas(minutosExtra: number) {
+  return Math.floor(Math.max(minutosExtra, 0) / 60)
 }
 
 /** "8:30" (horas:minutos) para tablas y totales. */

@@ -62,7 +62,7 @@ function SelectorArea({ areas, valor, onCambio, onAreaCreada, disabled }: Props)
               }
             }}
           />
-          <Button type="button" size="icon" aria-label="Agregar área" title="Agregar" disabled={guardando || !nombre.trim()} onClick={agregar}>
+          <Button type="button" size="icon" aria-label="Agregar área" data-ayuda="Agregar" disabled={guardando || !nombre.trim()} onClick={agregar}>
             {guardando ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
           </Button>
           <Button
@@ -70,7 +70,7 @@ function SelectorArea({ areas, valor, onCambio, onAreaCreada, disabled }: Props)
             variant="ghost"
             size="icon"
             aria-label="Cancelar"
-            title="Cancelar"
+            data-ayuda="Cancelar"
             disabled={guardando}
             onClick={() => {
               setAgregando(false)

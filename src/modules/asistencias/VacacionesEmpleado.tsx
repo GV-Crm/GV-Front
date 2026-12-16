@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
@@ -15,13 +15,14 @@ import { cn } from 'cn'
 import { getVacaciones } from './api'
 import PeriodosVacaciones from './PeriodosVacaciones'
 import { fechaDesdeClave } from './formatHora'
-import type { Vacaciones } from './types'
+import type { HorarioDia, Vacaciones } from './types'
 import Desplegable from '@/components/Desplegable'
 import Cifra from '@/components/Cifra'
 import MetricasDesplegables from '@/components/MetricasDesplegables'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
+import { useDatos } from '@/lib/consultas'
 
 const fecha = (clave: string) => format(fechaDesdeClave(clave), "d 'de' MMMM yyyy", { locale: es })
 const pesos = (monto: number) => monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })
@@ -66,15 +67,22 @@ function Tarjeta({
  * su prima vacacional, su saldo y los periodos que pidió (ver PeriodosVacaciones).
  * `onCambio` se llama al registrar o quitar un periodo, para que el calendario se actualice.
  */
-function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => void }) {
-  const [datos, setDatos] = useState<Vacaciones | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    getVacaciones(uuid)
-      .then(setDatos)
-      .catch((err: Error) => setError(err.message))
-  }, [uuid])
+function VacacionesEmpleado({
+  uuid,
+  onCambio,
+  nombre,
+  horarioSemanal,
+}: {
+  uuid: string
+  onCambio: () => void
+  /** Para la solicitud a Recursos Humanos. */
+  nombre: string
+  /** Para saber qué días descansa (no cuentan como vacaciones). */
+  horarioSemanal?: HorarioDia[]
+}) {
+  const consulta = useDatos(['vacaciones', uuid], () => getVacaciones(uuid))
+  const datos = consulta.datos
+  const error = consulta.error && !datos ? consulta.error.message : null
 
   if (error) return <ErrorDeCarga mensaje={error} que="las vacaciones" />
   if (!datos) {
@@ -155,7 +163,7 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
         </section>
       </MetricasDesplegables>
 
-      <PeriodosVacaciones uuid={uuid} datos={datos} onCambio={onCambio} />
+      <PeriodosVacaciones uuid={uuid} datos={datos} onCambio={onCambio} nombre={nombre} horarioSemanal={horarioSemanal} />
 
       {periodoActual && (
         <div
@@ -184,7 +192,10 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
             )}
             {periodoActual.vencido
               ? ` (6 meses después de su aniversario). Si todavía no las tomó, hay que dárselas cuanto antes.`
-              : ' (6 meses después de su aniversario, art. 81).'}
+              : ' (6 meses después de su aniversario, art. 81).'}{' '}
+            <span className="text-muted-foreground">
+              Prescriben el <span className="font-semibold text-foreground">{fecha(periodoActual.prescribeEl)}</span> (art. 516).
+            </span>
           </p>
         </div>
       )}
@@ -215,9 +226,16 @@ function VacacionesEmpleado({ uuid, onCambio }: { uuid: string; onCambio: () => 
       <Desplegable titulo="Cómo se calcula" icono={ScaleIcon} className={ENTRADA}>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Al cumplir 1 año: 12 días; luego 2 más por año hasta 20 días al 5.º año (art. 76).</li>
-          <li>Desde el 6.º año, 2 días más por cada 5 años: 22 días (6 a 10 años), 24 (11 a 15), 26 (16 a 20)…</li>
+          <li>
+            Desde el 6.º año, 2 días más por cada 5 años: 22 días (6 a 10 años), 24 (11 a 15), 26 (16 a 20), 28 (21 a 25), 30 (26
+            a 30)…
+          </li>
+          <li>Solo cuentan los días laborables: no sus días de descanso semanal ni los festivos oficiales (art. 74).</li>
+          <li>Tiene derecho a al menos 12 días continuos, o a repartirlos como lo pida (art. 78).</li>
+          <li>No se pueden pagar en dinero en lugar de descansarlas, salvo al terminar la relación laboral (art. 79).</li>
           <li>Prima vacacional de al menos 25% del salario de esos días (art. 80). El porcentaje se cambia en Empresa.</li>
           <li>Se deben dar dentro de los 6 meses siguientes a cada aniversario (art. 81).</li>
+          <li>El derecho a reclamarlas prescribe 1 año después de ese plazo de 6 meses (art. 516).</li>
           <li>Si deja de trabajar antes de cumplir el año, le corresponden las acumuladas en proporción (art. 79).</li>
           <li>Reforma "Vacaciones dignas" de la Ley Federal del Trabajo, vigente desde 2023.</li>
         </ul>

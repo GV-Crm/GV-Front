@@ -271,10 +271,10 @@ function FilaMarca({ marca, posicion, nombreChecador }: { marca: Marca; posicion
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">
-          {marca.empleado ? marca.empleado.Nombre : <span className="text-amber-700 dark:text-amber-400">ID {marca.PIN} sin trabajador</span>}
+          {marca.empleado ? marca.empleado.Nombre : <span className="text-amber-700 dark:text-amber-400">PIN {marca.PIN} sin trabajador</span>}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {marca.empleado && <span className="font-mono">ID {marca.PIN} · </span>}
+          {marca.empleado && <span className="font-mono">PIN {marca.PIN} · </span>}
           {format(new Date(marca.FechaHora), "EEE d 'de' MMM · HH:mm:ss", { locale: es })}
           {nombreChecador && ` · ${nombreChecador}`}
         </p>

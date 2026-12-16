@@ -20,7 +20,10 @@ export type Semana = {
   laborables: { clave: string; fecha: Date; fila: FilaHoras | null }[]
   total: number
   jornada: number
+  /** Tiempo extra que cuenta: solo las horas completas de cada día. */
   extra: number
+  /** Todo el tiempo extra registrado (con los minutos que no completaron una hora). */
+  extraRegistrado: number
   diasConHoras: number
   /** Cuántos días hubo de cada estado. */
   estados: Partial<Record<EstadoDia, number>>
@@ -82,7 +85,8 @@ export function agruparPorSemana(mes: Date, dias: DiaCalendario[]): Semana[] {
       laborables,
       total: conHoras.reduce((s, h) => s + h.total, 0),
       jornada: conHoras.reduce((s, h) => s + h.jornada, 0),
-      extra: conHoras.reduce((s, h) => s + h.extra, 0),
+      extra: conHoras.reduce((s, h) => s + h.extraCuenta, 0),
+      extraRegistrado: conHoras.reduce((s, h) => s + h.extra, 0),
       diasConHoras: conHoras.length,
       estados,
       incompletos: filas.filter((f) => !f.horas && (f.dia.entrada || f.dia.salida)).length,

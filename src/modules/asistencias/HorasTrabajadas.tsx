@@ -2,7 +2,8 @@ import { Fragment, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
-  CalendarCheckIcon,
+  CalendarPlusIcon,
+  CircleAlertIcon,
   CalendarDaysIcon,
   CalendarRangeIcon,
   ClockIcon,
@@ -12,7 +13,7 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import { EstadoBadge } from './componentes'
-import { fechaDesdeClave, formatDuracion, formatHora, formatHorasMinutos } from './formatHora'
+import { fechaDesdeClave, formatHora, formatHorasMinutos, horasExtraCompletas } from './formatHora'
 import ResumenSemanal from './ResumenSemanal'
 import { agruparPorSemana, rangoCorto, semanaInicial } from './semanas'
 import type { DiaCalendario } from './types'
@@ -28,21 +29,43 @@ function Tarjeta({
   detalle,
   icono: Icono,
   posicion,
+  destacada,
+  nota,
 }: {
   titulo: string
   valor: string
   detalle: string
   icono: LucideIcon
   posicion: number
+  /** El dato principal (tiempo extra): más grande y con el color de la marca. */
+  destacada?: boolean
+  /** Texto corto debajo del título. */
+  nota?: string
 }) {
   return (
-    <div style={retrasoEscalonado(posicion)} className={cn('flex items-center gap-3 bg-card px-4 py-3', ENTRADA)} title={detalle}>
-      <Icono className="size-4 shrink-0 text-muted-foreground" />
+    <div
+      style={retrasoEscalonado(posicion)}
+      className={cn('flex items-center gap-3 bg-card px-4 py-3', destacada && 'bg-primary/[0.05]', ENTRADA)}
+      title={detalle}
+    >
+      <Icono className={cn('size-4 shrink-0', destacada ? 'text-primary' : 'text-muted-foreground')} />
       <div className="min-w-0">
-        <p className="text-xl font-semibold tabular-nums">{valor}</p>
+        <p className={cn('font-semibold tabular-nums', destacada ? 'text-2xl text-primary' : 'text-xl')}>{valor}</p>
         <p className="truncate text-xs text-muted-foreground">{titulo}</p>
+        {nota && <p className="truncate text-xs text-muted-foreground/80 tabular-nums">{nota}</p>}
       </div>
     </div>
+  )
+}
+
+/** Cuántas horas extra completas cumplió ese día ("1 h cumplida"); si no llegó a 1 h, no cuenta en la semana. */
+function CumplioExtra({ minutos }: { minutos: number }) {
+  const horas = horasExtraCompletas(minutos)
+  if (horas === 0) return <span title="No completó 1 h de extra: no se toma en cuenta en la semana">no cuenta</span>
+  return (
+    <span title="Horas extra completas: es lo que cuenta en la semana">
+      {horas} h {horas === 1 ? 'cumplida' : 'cumplidas'}
+    </span>
   )
 }
 
@@ -61,7 +84,7 @@ function Titulo({ icono: Icono, children }: { icono: LucideIcon; children: React
 /**
  * Pestaña "Horas" del trabajador, para el mes elegido arriba (flechas o selector de mes):
  *  1. Por semana (lo más visible): la semana elegida en grande, con su gráfica por día, y un botón por semana.
- *  2. Todo el mes: totales del mes y la tabla de cada día (entrada, comida, salida, jornada, extra y total),
+ *  2. Todo el mes: totales del mes y la tabla de cada día (entrada, salida, jornada, extra y total),
  *     con un subtotal al final de cada semana. Los domingos sin checadas no se listan.
  */
 function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendario[]; cargando: boolean }) {
@@ -77,8 +100,12 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
   const trabajados = filas.flatMap((f) => (f.horas ? [f.horas] : []))
   const total = trabajados.reduce((suma, h) => suma + h.total, 0)
   const jornada = trabajados.reduce((suma, h) => suma + h.jornada, 0)
-  const extra = trabajados.reduce((suma, h) => suma + h.extra, 0)
+  // En los totales solo cuentan las horas extra completas de cada día; lo registrado se muestra aparte.
+  const extra = trabajados.reduce((suma, h) => suma + h.extraCuenta, 0)
+  const extraRegistrado = trabajados.reduce((suma, h) => suma + h.extra, 0)
   const promedio = trabajados.length ? Math.round(total / trabajados.length) : 0
+  const diasConExtra = trabajados.filter((h) => h.extraCuenta > 0).length
+  const extraMaximo = Math.max(0, ...trabajados.map((h) => h.extra))
   // Días con entrada pero sin salida (o al revés): no se pueden contar.
   const incompletos = filas.filter((f) => !f.horas && (f.dia.entrada || f.dia.salida)).length
 
@@ -96,46 +123,50 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
           id="horas-mes"
           titulo="Métricas del mes"
           resumen={[
+            { valor: extra ? `+${formatHorasMinutos(extra)}` : '—', etiqueta: 'extra' },
+            { valor: diasConExtra, etiqueta: diasConExtra === 1 ? 'día con extra' : 'días con extra' },
             { valor: formatHorasMinutos(total), etiqueta: 'trabajadas' },
-            { valor: formatHorasMinutos(extra), etiqueta: 'de tiempo extra' },
-            { valor: formatHorasMinutos(promedio), etiqueta: 'por día' },
           ]}
         >
           <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
             <Tarjeta
               posicion={0}
-              icono={ClockIcon}
-              titulo={`Horas trabajadas en ${nombreMes}`}
-              valor={formatHorasMinutos(total)}
-              detalle="Jornada + tiempo extra"
+              icono={TimerIcon}
+              titulo="Tiempo extra"
+              valor={extra ? `+${formatHorasMinutos(extra)}` : '—'}
+              nota={extraRegistrado !== extra ? `de +${formatHorasMinutos(extraRegistrado)} registradas` : undefined}
+              detalle="Solo cuentan las horas completas de cada día"
+              destacada
             />
             <Tarjeta
               posicion={1}
-              icono={CalendarCheckIcon}
-              titulo="Días con horas"
-              valor={String(trabajados.length)}
-              detalle="Días con entrada y salida"
+              icono={CalendarPlusIcon}
+              titulo="Días con extra"
+              valor={String(diasConExtra)}
+              detalle={extraMaximo ? `El que más: +${formatHorasMinutos(extraMaximo)}` : 'Sin tiempo extra'}
+              nota="de 1 h o más"
             />
             <Tarjeta
               posicion={2}
-              icono={GaugeIcon}
-              titulo="Promedio por día"
-              valor={formatHorasMinutos(promedio)}
-              detalle="Total entre los días con horas"
+              icono={ClockIcon}
+              titulo="Trabajadas"
+              valor={formatHorasMinutos(total)}
+              detalle={`Jornada ${formatHorasMinutos(jornada)} + extra ${formatHorasMinutos(extra)} · ${trabajados.length} días`}
             />
             <Tarjeta
               posicion={3}
-              icono={TimerIcon}
-              titulo="Tiempo extra"
-              valor={formatHorasMinutos(extra)}
-              detalle="Después de su hora de salida"
+              icono={GaugeIcon}
+              titulo="Por día"
+              valor={formatHorasMinutos(promedio)}
+              detalle="Promedio de los días con entrada y salida"
             />
           </section>
         </MetricasDesplegables>
 
         {incompletos > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {incompletos === 1 ? '1 día sin contar' : `${incompletos} días sin contar`} (falta entrada o salida)
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Les falta la entrada o la salida">
+            <CircleAlertIcon className="size-3.5 text-amber-500" />
+            {incompletos} sin contar
           </p>
         )}
 
@@ -180,13 +211,17 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                           <EstadoBadge estado={dia.estado} soloIconoEnMovil />
                           <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
                             {dia.entrada || dia.salida ? `${hora(dia.entrada)} – ${hora(dia.salida)}` : ''}
-                            {horas?.comida ? ` · comida ${formatDuracion(horas.comida)}` : ''}
                           </p>
                           <p className="shrink-0 text-right tabular-nums">
                             <span className="block text-sm font-semibold">{horas ? formatHorasMinutos(horas.total) : '—'}</span>
                             {horas?.extra ? (
-                              <span className="block text-[0.6875rem] text-primary">
-                                +{formatHorasMinutos(horas.extra)} extra
+                              <span
+                                className={cn(
+                                  'block text-xs',
+                                  horas.extraCuenta ? 'text-primary' : 'text-amber-600 dark:text-amber-400',
+                                )}
+                              >
+                                +{formatHorasMinutos(horas.extra)} · <CumplioExtra minutos={horas.extra} />
                               </span>
                             ) : null}
                           </p>
@@ -208,7 +243,7 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
 
         <section className={cn('overflow-hidden rounded-lg border bg-card', filas.length > 0 && 'hidden sm:block', ENTRADA)}>
           {filas.length === 0 ? (
-            <p className="px-4 py-12 text-center text-sm text-muted-foreground">Sin días registrados en {nombreMes}.</p>
+            <p className="px-4 py-12 text-center text-sm text-muted-foreground">Sin registros</p>
           ) : (
             <Table>
               <TableHeader>
@@ -216,7 +251,6 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                   <TableHead>Día</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="text-right">Entrada</TableHead>
-                  <TableHead className="text-right">Comida</TableHead>
                   <TableHead className="text-right">Salida</TableHead>
                   <TableHead className="text-right">Jornada</TableHead>
                   <TableHead className="text-right">Extra</TableHead>
@@ -241,24 +275,33 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                               <EstadoBadge estado={dia.estado} soloIconoEnMovil />
                             </TableCell>
                             <TableCell className="text-right tabular-nums">{hora(dia.entrada)}</TableCell>
-                            <TableCell className="text-right text-muted-foreground tabular-nums">
-                              {horas?.comida ? formatDuracion(horas.comida) : '—'}
-                            </TableCell>
                             <TableCell className="text-right tabular-nums">{hora(dia.salida)}</TableCell>
                             <TableCell className="text-right tabular-nums">
                               {horas ? formatHorasMinutos(horas.jornada) : '—'}
                             </TableCell>
                             <TableCell
-                              className={cn('text-right tabular-nums', horas?.extra ? 'text-primary' : 'text-muted-foreground')}
+                              className={cn(
+                                'text-right tabular-nums',
+                                horas?.extraCuenta
+                                  ? 'text-primary'
+                                  : horas?.extra
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-muted-foreground',
+                              )}
                             >
                               {horas?.extra
                                 ? `+${formatHorasMinutos(horas.extra)}`
                                 : dia.extra && !dia.extra.fin
                                   ? 'Sin cerrar'
                                   : '—'}
+                              {horas?.extra ? (
+                                <span className="block text-xs font-medium whitespace-nowrap">
+                                  <CumplioExtra minutos={horas.extra} />
+                                </span>
+                              ) : null}
                               {/* A qué hora checó para abrir y cerrar el tiempo extra. */}
                               {dia.extra && (
-                                <span className="block text-[0.6875rem] whitespace-nowrap text-muted-foreground">
+                                <span className="block text-xs whitespace-nowrap text-muted-foreground">
                                   {hora(dia.extra.inicio)}–{dia.extra.fin ? hora(dia.extra.fin) : '¿?'}
                                 </span>
                               )}
@@ -277,7 +320,7 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
                             activa && 'bg-emerald-100/70 dark:bg-emerald-500/15',
                           )}
                         >
-                          <TableCell colSpan={5} className={cn(activa && 'text-primary')}>
+                          <TableCell colSpan={4} className={cn(activa && 'text-primary')}>
                             Semana {semana.numero} · {rangoCorto(semana)}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">{formatHorasMinutos(semana.jornada)}</TableCell>
@@ -292,7 +335,7 @@ function HorasTrabajadas({ mes, dias, cargando }: { mes: Date; dias: DiaCalendar
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell colSpan={5} className="font-semibold first-letter:uppercase">
+                  <TableCell colSpan={4} className="font-semibold first-letter:uppercase">
                     Total de {nombreMes}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatHorasMinutos(jornada)}</TableCell>

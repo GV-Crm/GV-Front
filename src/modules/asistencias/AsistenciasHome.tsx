@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CalendarCheck, LayoutGridIcon, TableIcon } from 'lucide-react'
-import { getCalendario, getEmpleados } from './api'
-import type { Empleado, EmpleadoCalendario } from './types'
+import { useCalendarioHoy, useEmpleados } from './consultas'
 import DescargarReporte from './DescargarReporte'
 import PanelDeHoy from './PanelDeHoy'
 import TablaEmpleados from './TablaEmpleados'
@@ -21,66 +20,30 @@ const FORMAS_DE_VER = [
 const CLAVE_VISTA = 'gv:asistencias:vista'
 
 function AsistenciasHome() {
-    const [empleados, setEmpleados] = useState<Empleado[]>([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(false)
+    const { empleados, cargando: loading, error: errorEmpleados, recargar: reintentar } = useEmpleados()
+    const error = Boolean(errorEmpleados)
     // Calendario de hoy de los trabajadores activos (para el panel y el estado de cada uno en la lista).
-    const [hoy, setHoy] = useState<EmpleadoCalendario[] | null>(null)
+    // Mientras alguien tenga un permiso de salida abierto, se vuelve a pedir cada 15 s
+    // para que su checada aparezca sola como "Salió con permiso".
+    // Es complementario: si falla, la lista se muestra igual, solo sin el panel de hoy.
+    const [hayPermisoActivo, setHayPermisoActivo] = useState(false)
+    const { datos: calendarioHoy, recargar: pedirHoy } = useCalendarioHoy({ refrescarCada: hayPermisoActivo ? 15_000 : false })
+    const hoy = calendarioHoy?.empleados ?? null
+    const conPermiso = Boolean(hoy?.some((e) => e.dias[0]?.permisoSalida?.situacion === 'activo'))
+    if (conPermiso !== hayPermisoActivo) setHayPermisoActivo(conPermiso)
     const [vista, setVista] = useState<FormaDeVer>(() => (localStorage.getItem(CLAVE_VISTA) === 'tabla' ? 'tabla' : 'grupos'))
     const cambiarVista = (v: FormaDeVer) => {
         localStorage.setItem(CLAVE_VISTA, v)
         setVista(v)
     }
 
-    const pedirHoy = useCallback(() => {
-        // Es complementario: si falla, la lista se muestra igual, solo sin el panel de hoy.
-        getCalendario()
-            .then((c) => setHoy(c.empleados))
-            .catch((err) => console.error('Error al obtener el estado de hoy:', err))
-    }, [])
-
-    useEffect(pedirHoy, [pedirHoy])
-
-    // Mientras alguien tenga un permiso de salida abierto, se vuelve a pedir cada 15 s
-    // para que su checada aparezca sola como "Salió con permiso".
-    const hayPermisoActivo = useMemo(
-        () => Boolean(hoy?.some((e) => e.dias[0]?.permisoSalida?.situacion === 'activo')),
-        [hoy],
-    )
-    useEffect(() => {
-        if (!hayPermisoActivo) return
-        const intervalo = setInterval(pedirHoy, 15_000)
-        return () => clearInterval(intervalo)
-    }, [hayPermisoActivo, pedirHoy])
-
-    const estadoHoy = useMemo(
-        () => (hoy ? new Map(hoy.flatMap((e) => (e.dias[0] ? [[e.Uuid, e.dias[0].estado] as const] : []))) : null),
-        [hoy],
-    )
-
-    const pedirEmpleados = useCallback(() => {
-        getEmpleados()
-            .then((data) => setEmpleados(data))
-            .catch((err) => {
-                console.error('Error al obtener empleados:', err)
-                setError(true)
-            })
-            .finally(() => setLoading(false))
-    }, [])
-
-    useEffect(pedirEmpleados, [pedirEmpleados])
-
-    const reintentar = () => {
-        setLoading(true)
-        setError(false)
-        pedirEmpleados()
-    }
+    const diaDeHoy = useMemo(() => (hoy ? new Map(hoy.flatMap((e) => (e.dias[0] ? [[e.Uuid, e.dias[0]] as const] : []))) : null), [hoy])
 
     // Sin el estado de hoy no hay tarjetas que mostrar: se ve la tabla.
     const verTabla = vista === 'tabla' || !hoy
 
     const tabla = (
-        <TablaEmpleados empleados={empleados} estadoHoy={estadoHoy} loading={loading} error={error} onReintentar={reintentar} />
+        <TablaEmpleados empleados={empleados} diaDeHoy={diaDeHoy} loading={loading} error={error} onReintentar={reintentar} />
     )
 
     return (

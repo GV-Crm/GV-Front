@@ -45,7 +45,7 @@ function CampoArea({ id, roles, valor, onCambio, bloqueado }: Props) {
             variant="ghost"
             size="icon"
             aria-label="Elegir un área que ya existe"
-            title="Elegir un área que ya existe"
+            data-ayuda="Elegir un área que ya existe"
             onClick={() => {
               setNueva(false)
               onCambio('')

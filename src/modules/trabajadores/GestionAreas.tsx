@@ -65,10 +65,10 @@ function FilaArea({ area, onQuitada, onRenombrada }: { area: Area; onQuitada: (i
               onKeyDown={(e) => e.key === 'Escape' && setEditando(false)}
               className="h-8"
             />
-            <Button type="submit" size="icon-sm" aria-label="Guardar nombre" title="Guardar" disabled={guardando || !nombre.trim()}>
+            <Button type="submit" size="icon-sm" aria-label="Guardar nombre" data-ayuda="Guardar" disabled={guardando || !nombre.trim()}>
               {guardando ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
             </Button>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancelar" title="Cancelar" disabled={guardando} onClick={() => setEditando(false)}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancelar" data-ayuda="Cancelar" disabled={guardando} onClick={() => setEditando(false)}>
               <XIcon />
             </Button>
           </form>
@@ -84,13 +84,13 @@ function FilaArea({ area, onQuitada, onRenombrada }: { area: Area; onQuitada: (i
           </span>
         )}
         {!editando && (
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Cambiar el nombre de ${area.Nombre}`} title="Cambiar nombre" onClick={empezar}>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Cambiar el nombre de ${area.Nombre}`} data-ayuda="Cambiar nombre" onClick={empezar}>
             <PencilIcon />
           </Button>
         )}
         {/* Solo se puede quitar un área vacía; el backend lo vuelve a revisar (incluye trabajadores de baja). */}
         {!editando && puedeQuitar && area.trabajadores === 0 && (
-          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`Quitar ${area.Nombre}`} title="Quitar área" disabled={quitando} onClick={quitar}>
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`Quitar ${area.Nombre}`} data-ayuda="Quitar área" disabled={quitando} onClick={quitar}>
             {quitando ? <Loader2Icon className="animate-spin" /> : <Trash2Icon />}
           </Button>
         )}

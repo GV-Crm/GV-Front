@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CheckCheckIcon, CheckIcon, Loader2Icon, LockIcon, ShieldCheckIcon, XIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { getPermisos, guardarPermisosDeRol, type Permiso, type PermisoDelCatalogo, type RolConPermisos } from './api'
@@ -7,6 +7,7 @@ import { ENTRADA } from '@/lib/animaciones'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
+import { useDatos } from '@/lib/consultas'
 
 /** "ver:Asistencia" — para comparar permisos fácilmente. */
 const clave = (p: Permiso) => `${p.accion}:${p.recurso}`
@@ -77,25 +78,23 @@ function TarjetaPermiso({
 
 /** Pantalla "Roles y permisos": a la izquierda se elige el rol, a la derecha se marcan sus permisos. */
 function PermisosPorRol() {
-  const [catalogo, setCatalogo] = useState<PermisoDelCatalogo[]>([])
-  const [roles, setRoles] = useState<RolConPermisos[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [rolElegido, setRolElegido] = useState<string | null>(null)
+  const consulta = useDatos(['permisos'], getPermisos)
+  const catalogo = consulta.datos?.catalogo ?? []
+  const roles = consulta.datos?.roles ?? []
+  const { setDatos } = consulta
+  const setRoles = (cambio: (lista: RolConPermisos[]) => RolConPermisos[]) =>
+    setDatos((d) => d && { ...d, roles: cambio(d.roles) })
+  const error = consulta.error && !consulta.datos ? consulta.error.message : null
+  const [rolElegidoAMano, setRolElegido] = useState<string | null>(null)
+  // Si no se ha elegido, se abre el primer rol que sí se puede editar.
+  const rolElegido =
+    rolElegidoAMano && roles.some((r) => r.rol === rolElegidoAMano)
+      ? rolElegidoAMano
+      : ((roles.find((r) => !r.bloqueado) ?? roles[0])?.rol ?? null)
   // Cambios sin guardar del rol elegido (lista de claves "accion:recurso").
   const [borrador, setBorrador] = useState<{ rol: string; claves: string[] } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
-
-  useEffect(() => {
-    getPermisos()
-      .then((datos) => {
-        setCatalogo(datos.catalogo)
-        setRoles(datos.roles)
-        // Se abre el primer rol que sí se puede editar.
-        setRolElegido((datos.roles.find((r) => !r.bloqueado) ?? datos.roles[0])?.rol ?? null)
-      })
-      .catch((err: Error) => setError(err.message))
-  }, [])
 
   if (error) return <ErrorDeCarga mensaje={error} que="los permisos" />
   if (!rolElegido) return <Skeleton className="h-80 rounded-lg" />
@@ -155,7 +154,9 @@ function PermisosPorRol() {
               onClick={() => elegirRol(r.rol)}
               className={cn(
                 'flex h-8 shrink-0 items-center gap-2 rounded-md px-2 text-left text-[0.8125rem] transition-colors lg:w-full',
-                elegido ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                elegido
+                  ? 'bg-muted font-medium text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
               )}
             >
               <span className="min-w-0 flex-1 truncate">{r.rol}</span>
@@ -185,7 +186,12 @@ function PermisosPorRol() {
           </div>
           {!rol.bloqueado && (
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={marcadas.length === catalogo.length} onClick={() => marcarTodos(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={marcadas.length === catalogo.length}
+                onClick={() => marcarTodos(true)}
+              >
                 <CheckCheckIcon data-icon="inline-start" />
                 Activar todos
               </Button>

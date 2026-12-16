@@ -39,5 +39,5 @@ export function getChecadores(): Promise<EstadoChecadores> {
 }
 
 export function actualizarChecador(id: number, cambios: { Autorizado?: boolean; Nombre?: string }): Promise<Checador> {
-  return pedirJson(`/api/checadores/${id}`, { method: 'PATCH', body: cambios })
+  return pedirJson(`/api/checadores/${id}`, { method: 'PATCH', body: cambios, aviso: 'Checador actualizado' })
 }

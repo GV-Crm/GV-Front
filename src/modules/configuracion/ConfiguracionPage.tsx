@@ -142,7 +142,7 @@ function ConfiguracionPage() {
                       <span className="leading-none font-semibold" style={{ fontSize: `${14 * TAMANOS[id].escala}px` }}>
                         Aa
                       </span>
-                      <span className="text-[0.6875rem] font-medium">{TAMANOS[id].etiqueta}</span>
+                      <span className="text-xs font-medium">{TAMANOS[id].etiqueta}</span>
                     </button>
                   )
                 })}

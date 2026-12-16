@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { ESTADOS } from './estados'
-import { fechaDesdeClave, formatDuracion, formatHora, horasDelDia } from './formatHora'
+import { fechaDesdeClave, formatDuracion, formatHora, horasDelDia, horasExtraCompletas } from './formatHora'
 import { agruparPorSemana, rangoCorto, rangoSemana } from './semanas'
 import type { DiaCalendario, EmpleadoCalendario } from './types'
 
@@ -12,8 +12,6 @@ type FilaDia = {
     fecha: string
     horario: string
     entrada: string
-    inicioComida: string
-    finComida: string
     salida: string
     /** Checada con la que abrió el tiempo extra (3.ª) y con la que lo cerró (4.ª). */
     entradaExtra: string
@@ -43,12 +41,10 @@ const COLUMNAS_DIA: { titulo: string; campo: keyof FilaDia; ancho: number }[] = 
     { titulo: 'Fecha', campo: 'fecha', ancho: 14 },
     { titulo: 'Horario', campo: 'horario', ancho: 14 },
     { titulo: 'Entrada', campo: 'entrada', ancho: 10 },
-    { titulo: 'Inicio comida', campo: 'inicioComida', ancho: 14 },
-    { titulo: 'Fin comida', campo: 'finComida', ancho: 12 },
     { titulo: 'Salida', campo: 'salida', ancho: 10 },
     { titulo: 'Entrada extra', campo: 'entradaExtra', ancho: 14 },
     { titulo: 'Salida extra', campo: 'salidaExtra', ancho: 14 },
-    { titulo: 'Horas extra', campo: 'horasExtra', ancho: 12 },
+    { titulo: 'Horas extra', campo: 'horasExtra', ancho: 24 },
     { titulo: 'Estado', campo: 'motivo', ancho: 40 },
 ]
 
@@ -81,6 +77,9 @@ function textoDelEstado(d: DiaCalendario) {
 }
 
 /** Totales de un grupo de días, con las mismas reglas que el backend (api/calendario). */
+/** Tiempo extra que cuenta en los totales: solo las horas completas de cada día (igual que en "Horas"). */
+const extraQueCuenta = (dias: DiaCalendario[]) => dias.reduce((s, d) => s + horasExtraCompletas(d.minutosExtra) * 60, 0)
+
 function resumirDias(dias: DiaCalendario[]): Resumen {
     const contarSi = (f: (d: DiaCalendario) => boolean) => dias.filter(f).length
     return {
@@ -88,7 +87,7 @@ function resumirDias(dias: DiaCalendario[]): Resumen {
         asistencias: contarSi((d) => ['asistio', 'retardo', 'permiso', 'sin_salida', 'sin_entrada'].includes(d.estado)),
         retardos: contarSi((d) => d.retardo && d.estado !== 'falta' && d.estado !== 'justificada'),
         faltas: contarSi((d) => d.estado === 'falta'),
-        horasExtra: formatDuracion(dias.reduce((s, d) => s + d.minutosExtra, 0)),
+        horasExtra: formatDuracion(extraQueCuenta(dias)),
     }
 }
 
@@ -107,12 +106,14 @@ function filaDelDia(d: DiaCalendario, semana: string): FilaDia {
         fecha: format(fechaDesdeClave(d.fecha), 'EEE dd/MM', { locale: es }),
         horario: d.horario ? `${d.horario.entrada}–${d.horario.salida}` : 'Descanso',
         entrada: formatHora(horas.entrada),
-        inicioComida: formatHora(horas.inicioComida),
-        finComida: formatHora(horas.finComida),
         salida: formatHora(horas.salida),
         entradaExtra: d.extra ? horaDelDia(d.extra.inicio, d.fecha) : '—',
         salidaExtra: d.extra ? (d.extra.fin ? horaDelDia(d.extra.fin, d.fecha) : 'Sin cerrar') : '—',
-        horasExtra: d.minutosExtra > 0 ? formatDuracion(d.minutosExtra) : '—',
+        // Lo registrado del día y, entre paréntesis, las horas completas (lo que cuenta en la semana).
+        horasExtra:
+            d.minutosExtra > 0
+                ? `${formatDuracion(d.minutosExtra)} (${horasExtraCompletas(d.minutosExtra) ? `${horasExtraCompletas(d.minutosExtra)} h cumplida${horasExtraCompletas(d.minutosExtra) === 1 ? '' : 's'}` : 'no cuenta'})`
+                : '—',
         motivo: textoDelEstado(d),
     }
 }
@@ -146,7 +147,7 @@ export function armarReporte(calendario: EmpleadoCalendario[], mes: Date, titulo
             asistencias: e.totales.asistencias,
             retardos: e.totales.retardos,
             faltas: e.totales.faltas,
-            horasExtra: formatDuracion(e.totales.minutosExtra),
+            horasExtra: formatDuracion(extraQueCuenta(dias)),
         }
 
         // Semanas de lunes a domingo (las mismas de "Horas trabajadas"); las que no tienen días se omiten.
@@ -160,7 +161,7 @@ export function armarReporte(calendario: EmpleadoCalendario[], mes: Date, titulo
                     titulo,
                     dias: diasSemana.map((d) => filaDelDia(d, titulo)),
                     resumen: resumirDias(diasSemana),
-                    minutosExtra: diasSemana.reduce((m, d) => m + d.minutosExtra, 0),
+                    minutosExtra: extraQueCuenta(diasSemana),
                 }
             })
 

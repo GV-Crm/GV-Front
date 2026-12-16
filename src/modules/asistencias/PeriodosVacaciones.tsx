@@ -1,12 +1,26 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { es } from 'date-fns/locale'
-import { CalendarPlusIcon, CalendarRangeIcon, ListChecksIcon, Loader2Icon, PalmtreeIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react'
+import {
+  CalendarPlusIcon,
+  CalendarRangeIcon,
+  ListChecksIcon,
+  Loader2Icon,
+  TriangleAlertIcon,
+  XIcon,
+  PalmtreeIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { cn } from 'cn'
 import { quitarVacaciones, registrarVacaciones } from './api'
-import { claveFecha, describirFechas, diasLaborablesEntre, fechaDesdeClave } from './formatHora'
-import type { PeriodoVacaciones, Vacaciones } from './types'
-import { usePuede } from '@/auth/permisos'
+import CampoArchivo, { AvisoArchivoFallido } from '@/components/CampoArchivo'
+import { subirDocumento } from '@/lib/documentos'
+import { desglosarRango, noCuenta } from './conteo-vacaciones'
+import DesgloseVacaciones from './DesgloseVacaciones'
+import ArchivoAdjunto from '@/components/ArchivoAdjunto'
+import { claveFecha, describirFechas, fechaDesdeClave } from './formatHora'
+import type { HorarioDia, Vacaciones, PeriodoVacaciones } from './types'
 import Segmentos from '@/components/Segmentos'
+import { usePuede } from '@/auth/permisos'
 import { ENTRADA } from '@/lib/animaciones'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -23,7 +37,8 @@ const MODOS = [
 
 function etapa(periodo: PeriodoVacaciones, hoy: string) {
   if (periodo.Desde > hoy) return { texto: 'Programadas', clase: 'bg-muted text-muted-foreground' }
-  if (periodo.Hasta >= hoy) return { texto: 'En curso', clase: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' }
+  if (periodo.Hasta >= hoy)
+    return { texto: 'En curso', clase: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300' }
   return { texto: 'Tomadas', clase: 'bg-muted text-muted-foreground' }
 }
 
@@ -60,10 +75,24 @@ function FilaPeriodo({ periodo, hoy, onQuitado }: { periodo: PeriodoVacaciones; 
           <p className="text-xs text-muted-foreground">
             {textoDias(periodo.Dias)} laborables{periodo.RegistradoPor && ` · registró ${periodo.RegistradoPor}`}
           </p>
-          {periodo.Nota && <p className="mt-1 text-xs break-words">{periodo.Nota}</p>}
+          <ArchivoAdjunto
+            referencia={{ tipo: 'vacaciones', id: periodo.id }}
+            ruta={periodo.Documento}
+            texto={periodo.Nota}
+            mostrarTexto={(nota) => nota && <p className="text-xs break-words">{nota}</p>}
+            etiqueta="Oficio"
+            nombreArchivo={`Oficio vacaciones ${periodo.Desde}`}
+            className="mt-1.5"
+          />
         </div>
         {puedeGestionar && !confirmando && (
-          <Button variant="ghost" size="icon-sm" aria-label="Quitar este periodo" title="Quitar" onClick={() => setConfirmando(true)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Quitar este periodo"
+            data-ayuda="Quitar"
+            onClick={() => setConfirmando(true)}
+          >
             <Trash2Icon />
           </Button>
         )}
@@ -80,7 +109,11 @@ function FilaPeriodo({ periodo, hoy, onQuitado }: { periodo: PeriodoVacaciones; 
               Cancelar
             </Button>
             <Button size="sm" disabled={quitando} className="bg-red-700 text-white hover:bg-red-800" onClick={quitar}>
-              {quitando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <Trash2Icon data-icon="inline-start" />}
+              {quitando ? (
+                <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <Trash2Icon data-icon="inline-start" />
+              )}
               Sí, quitar
             </Button>
           </div>
@@ -100,21 +133,42 @@ type PropsFormulario = {
   /** Días que ya están en otra solicitud suya. */
   ocupados: Set<string>
   onRegistrado: () => void
+  /** Su horario semanal (índice 0 = domingo; null = descansa). Sin él se descansa el domingo. */
+  horarioSemanal?: HorarioDia[]
+  salarioDiario: number | null
+  porcentajePrima: number
+  nombre: string
+  anioDeServicio: number | null
 }
 
 /** "lun 26 oct" */
-const diaCorto = (clave: string) => fechaDesdeClave(clave).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
+const diaCorto = (clave: string) =>
+  fechaDesdeClave(clave).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })
 
 function AvisoMaximo({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+    <p
+      role="status"
+      className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+    >
       <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
   )
 }
 
-function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: PropsFormulario) {
+function FormularioPeriodo({
+  uuid,
+  maximo,
+  ingreso,
+  ocupados,
+  onRegistrado,
+  horarioSemanal,
+  salarioDiario,
+  porcentajePrima,
+  nombre,
+  anioDeServicio,
+}: PropsFormulario) {
   const [modo, setModo] = useState<Modo>('seguidos')
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
@@ -123,10 +177,13 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
   const [recortado, setRecortado] = useState(false)
   const [nota, setNota] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [archivoFallido, setArchivoFallido] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // Los días que se van a pedir: los laborables del rango, o los que se marcaron uno por uno.
-  const fechas = modo === 'seguidos' ? diasLaborablesEntre(desde, hasta) : salteados
+  // Los días que se van a pedir: los del rango que le toca trabajar (sin descansos ni festivos), o los marcados uno por uno.
+  const rango = modo === 'seguidos' ? desglosarRango(desde, hasta, horarioSemanal) : []
+  const fechas = modo === 'seguidos' ? rango.filter((d) => d.tipo === 'cuenta').map((d) => d.fecha) : salteados
   const yaPedidos = fechas.filter((f) => ocupados.has(f))
   const antesDeIngreso = fechas.length > 0 && fechas[0] < ingreso
   const dias = fechas.length
@@ -136,7 +193,9 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
   /** Días seguidos: si el rango pasa del máximo, la fecha final se recorta al último día permitido. */
   function cambiarRango(nuevoDesde: string, nuevoHasta: string) {
     const hastaValido = !nuevoHasta || nuevoHasta < nuevoDesde ? nuevoDesde : nuevoHasta
-    const laborables = diasLaborablesEntre(nuevoDesde, hastaValido)
+    const laborables = desglosarRango(nuevoDesde, hastaValido, horarioSemanal)
+      .filter((d) => d.tipo === 'cuenta')
+      .map((d) => d.fecha)
     const pasa = laborables.length > maximo
     setDesde(nuevoDesde)
     setHasta(pasa ? laborables[maximo - 1] : hastaValido)
@@ -164,13 +223,23 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
     setEnviando(true)
     setError(null)
     try {
-      await registrarVacaciones(uuid, fechas, nota.trim() || undefined)
+      const registro = await registrarVacaciones(uuid, fechas, nota.trim() || undefined)
+      if (archivo) {
+        try {
+          await subirDocumento({ tipo: 'vacaciones', id: registro.id }, archivo)
+        } catch (err) {
+          setArchivoFallido(err instanceof Error ? err.message : 'No se pudo subir el archivo.')
+          return
+        }
+      }
       onRegistrado()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron registrar las vacaciones')
       setEnviando(false)
     }
   }
+
+  if (archivoFallido) return <AvisoArchivoFallido motivo={archivoFallido} onListo={onRegistrado} />
 
   return (
     <form onSubmit={registrar} className="space-y-3">
@@ -206,7 +275,8 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
             selected={seleccionados}
             onSelect={cambiarSalteados}
             disabled={[
-              { dayOfWeek: [0] },
+              // Sus días de descanso y los festivos oficiales no cuentan como vacaciones.
+              (dia) => noCuenta(claveFecha(dia), horarioSemanal),
               { before: fechaDesdeClave(ingreso) },
               (dia) => ocupados.has(claveFecha(dia)),
               // En el máximo solo se pueden quitar días, no marcar nuevos.
@@ -239,15 +309,26 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
 
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Nota (opcional)
-        <Input maxLength={300} placeholder="Ej. las pidió por escrito el 15 de octubre" value={nota} onChange={(e) => setNota(e.target.value)} />
+        <Input
+          maxLength={300}
+          placeholder="Ej. las pidió por escrito el 15 de octubre"
+          value={nota}
+          onChange={(e) => setNota(e.target.value)}
+        />
       </label>
 
-      {dias > 0 && (
-        <p className="text-sm">
-          Son <span className="font-semibold">{textoDias(dias)}</span>
-          {modo === 'seguidos' ? ' laborables (de lunes a sábado; los domingos no cuentan).' : `: ${describirFechas(fechas)}.`}
-        </p>
-      )}
+      <CampoArchivo etiqueta="Oficio de vacaciones" archivo={archivo} onCambio={setArchivo} disabled={enviando} />
+
+      <DesgloseVacaciones
+        fechas={fechas}
+        rango={rango}
+        horarioSemanal={horarioSemanal}
+        salarioDiario={salarioDiario}
+        porcentajePrima={porcentajePrima}
+        nombre={nombre}
+        ingreso={ingreso}
+        anioDeServicio={anioDeServicio}
+      />
       {yaPedidos.length > 0 && (
         <p className="text-sm text-destructive">
           {describirFechas(yaPedidos)} ya {yaPedidos.length === 1 ? 'está pedido' : 'están pedidos'} en otra solicitud.
@@ -273,7 +354,11 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
 
       <div className="flex justify-end">
         <Button type="submit" disabled={enviando || dias === 0 || yaPedidos.length > 0 || antesDeIngreso}>
-          {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <CalendarPlusIcon data-icon="inline-start" />}
+          {enviando ? (
+            <Loader2Icon data-icon="inline-start" className="animate-spin" />
+          ) : (
+            <CalendarPlusIcon data-icon="inline-start" />
+          )}
           Registrar vacaciones
         </Button>
       </div>
@@ -286,7 +371,19 @@ function FormularioPeriodo({ uuid, maximo, ingreso, ocupados, onRegistrado }: Pr
  * Registrar y quitar requieren el permiso "gestionar Vacaciones". En el calendario esos días quedan como
  * "Vacaciones" en vez de falta.
  */
-function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Vacaciones; onCambio: () => void }) {
+function PeriodosVacaciones({
+  uuid,
+  datos,
+  onCambio,
+  nombre,
+  horarioSemanal,
+}: {
+  uuid: string
+  datos: Vacaciones
+  onCambio: () => void
+  nombre: string
+  horarioSemanal?: HorarioDia[]
+}) {
   const puedeGestionar = usePuede('gestionar', 'Vacaciones')
   const { ganados, tomados, disponibles } = datos.saldo
   const ocupados = useMemo(() => new Set(datos.periodos.flatMap((p) => p.Fechas)), [datos.periodos])
@@ -297,8 +394,8 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
         <h2 className="flex items-center gap-1 text-[0.8125rem] font-semibold">
           Saldo de vacaciones
           <Ayuda>
-            Ganadas: la suma de todos sus años cumplidos. Pedidas: todos los periodos registrados, incluidos los programados. No se
-            pueden pedir más días de los disponibles.
+            Ganadas: la suma de todos sus años cumplidos. Pedidas: todos los periodos registrados, incluidos los programados. No
+            se pueden pedir más días de los disponibles.
           </Ayuda>
         </h2>
         <dl className="grid grid-cols-3 gap-3 text-center">
@@ -310,7 +407,12 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
             <dt className="text-xs text-muted-foreground">Pedidas</dt>
             <dd className="text-xl font-bold tabular-nums">{tomados}</dd>
           </div>
-          <div className={cn('rounded-lg p-2', disponibles < 0 ? 'bg-amber-100 dark:bg-amber-500/20' : 'bg-muted dark:bg-muted/400/20')}>
+          <div
+            className={cn(
+              'rounded-lg p-2',
+              disponibles < 0 ? 'bg-amber-100 dark:bg-amber-500/20' : 'bg-muted dark:bg-muted/400/20',
+            )}
+          >
             <dt className="text-xs text-muted-foreground">Disponibles</dt>
             <dd className="text-xl font-bold tabular-nums">{disponibles}</dd>
           </div>
@@ -326,6 +428,11 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
                 ingreso={datos.ingreso}
                 ocupados={ocupados}
                 onRegistrado={onCambio}
+                horarioSemanal={horarioSemanal}
+                salarioDiario={datos.montos?.salarioDiario ?? null}
+                porcentajePrima={datos.prima.porcentaje}
+                nombre={nombre}
+                anioDeServicio={datos.periodoActual?.anioDeServicio ?? null}
               />
             ) : (
               <AvisoMaximo>
@@ -344,9 +451,7 @@ function PeriodosVacaciones({ uuid, datos, onCambio }: { uuid: string; datos: Va
       </section>
 
       <section className={cn('overflow-hidden rounded-lg border bg-card', ENTRADA)}>
-        <h2 className="border-b px-4 py-3 text-[0.8125rem] font-semibold">
-          Periodos registrados
-        </h2>
+        <h2 className="border-b px-4 py-3 text-[0.8125rem] font-semibold">Periodos registrados</h2>
         {datos.periodos.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">Todavía no tiene vacaciones registradas.</p>
         ) : (

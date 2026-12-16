@@ -1,8 +1,12 @@
-import { useCallback, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Routes, Route } from 'react-router-dom'
 import { LockKeyholeIcon } from 'lucide-react'
 import { cn } from 'cn'
 import Bienvenida from './components/Bienvenida'
+import PantallaCarga from './components/PantallaCarga'
+import Avisos from './components/Avisos'
+import Confirmacion from './components/Confirmacion'
+import EtiquetaRapida from './components/EtiquetaRapida'
 import Sidebar from './components/Sidebar'
 import UsuarioMenu from './components/UsuarioMenu'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
@@ -10,9 +14,22 @@ import { useAuth } from './auth/auth-context'
 import { ENTRADA } from './lib/animaciones'
 import { BarraSuperiorContext } from '@/lib/barra-superior'
 import { RecargarPantallaContext } from './lib/recargar'
+import { actualizarTodo } from './lib/consultas'
 import LoginPage from './modules/auth/LoginPage'
 import SinAcceso from './modules/auth/SinAcceso'
 import { useModuloActual, useModulosPermitidos } from './modulos'
+import { Skeleton } from '@/components/ui/skeleton'
+
+/** Mientras se descarga la página de un módulo (solo la primera vez que se abre). */
+function CargandoModulo() {
+  return (
+    <div className="space-y-4" role="status" aria-label="Cargando">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+      <Skeleton className="h-64 w-full rounded-lg" />
+    </div>
+  )
+}
 
 function SinModulos() {
   return (
@@ -55,9 +72,24 @@ function AppLayout() {
   // Solo se crean las rutas de los módulos que el usuario puede abrir (ver src/modulos.ts).
   const modulos = useModulosPermitidos()
   const inicio = modulos[0]
+
+  // Cuando la app ya está quieta, se descargan en segundo plano los demás módulos que puede abrir.
+  useEffect(() => {
+    const precargar = () => modulos.forEach((m) => void m.pagina.precargar?.().catch(() => {}))
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(precargar, { timeout: 5000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(precargar, 2000)
+    return () => clearTimeout(id)
+  }, [modulos])
   // Al cambiar, la pantalla abierta se vuelve a montar y repite sus peticiones (botón «Recargar»).
   const [vuelta, setVuelta] = useState(0)
-  const recargarPantalla = useCallback(() => setVuelta((v) => v + 1), [])
+  const recargarPantalla = useCallback(() => {
+    // Sin esto, al volver a montar se mostraría lo guardado en memoria en lugar de pedirlo de nuevo.
+    void actualizarTodo()
+    setVuelta((v) => v + 1)
+  }, [])
   // Elemento de la barra de arriba donde cada pantalla pone su título y sus botones.
   const [lugarBarra, setLugarBarra] = useState<HTMLElement | null>(null)
 
@@ -72,17 +104,19 @@ function AppLayout() {
         {/* Contenido con un ancho máximo cómodo de leer y márgenes generosos: predomina el blanco. */}
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 sm:py-6">
           <BarraSuperiorContext.Provider value={lugarBarra}>
-          <RecargarPantallaContext.Provider value={recargarPantalla}>
-          <Routes key={vuelta}>
-            {/* En "/" se abre el primer módulo permitido. */}
-            <Route path="/" element={inicio ? <Navigate to={inicio.ruta} replace /> : <SinModulos />} />
-            {modulos.map((modulo) => (
-              <Route key={modulo.ruta} path={`${modulo.ruta}/*`} element={<modulo.pagina />} />
-            ))}
-            {/* Cualquier otra dirección (o un módulo sin permiso) regresa al inicio. */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </RecargarPantallaContext.Provider>
+            <RecargarPantallaContext.Provider value={recargarPantalla}>
+              <Suspense fallback={<CargandoModulo />}>
+                <Routes key={vuelta}>
+                  {/* En "/" se abre el primer módulo permitido. */}
+                  <Route path="/" element={inicio ? <Navigate to={inicio.ruta} replace /> : <SinModulos />} />
+                  {modulos.map((modulo) => (
+                    <Route key={modulo.ruta} path={`${modulo.ruta}/*`} element={<modulo.pagina />} />
+                  ))}
+                  {/* Cualquier otra dirección (o un módulo sin permiso) regresa al inicio. */}
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </Suspense>
+            </RecargarPantallaContext.Provider>
           </BarraSuperiorContext.Provider>
         </div>
       </SidebarInset>
@@ -93,13 +127,16 @@ function AppLayout() {
 function App() {
   const { session, perfil, errorPerfil, sinAcceso, cargando, mostrarBienvenida, cerrarBienvenida, recargarPerfil } = useAuth()
 
-  // Al abrir la app (o al recargar) no se dibuja nada hasta saber si hay sesión.
+  // Al abrir la app (o al recargar) se muestra la pantalla de carga hasta saber si hay sesión.
   // Pero si recién se inició sesión, el login se queda en pantalla mientras llega el perfil,
   // para que la bienvenida aparezca encima de él y no se vea un salto.
-  if (cargando && !mostrarBienvenida) return null
+  if (cargando && !mostrarBienvenida) return <PantallaCarga />
 
   return (
     <>
+      <Avisos />
+      <Confirmacion />
+      <EtiquetaRapida />
       {/* Presentación al iniciar sesión. Solo si la cuenta tiene acceso (o mientras se comprueba). */}
       {mostrarBienvenida && (cargando || perfil) && <Bienvenida perfil={perfil} onTerminar={cerrarBienvenida} />}
 

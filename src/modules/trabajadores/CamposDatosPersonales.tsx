@@ -122,7 +122,7 @@ function CamposDatosPersonales({ valor, onCambio, disabled, enColumnas = false }
                 size="icon"
                 className="text-muted-foreground hover:text-destructive sm:order-last"
                 aria-label={`Quitar contacto ${i + 1}`}
-                title="Quitar"
+                data-ayuda="Quitar"
                 onClick={() => cambiar('ContactosEmergencia', contactos.filter((_, j) => j !== i))}
               >
                 <Trash2Icon />

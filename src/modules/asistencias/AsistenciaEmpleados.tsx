@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -12,12 +12,12 @@ import {
     ChevronLeftIcon,
     ChevronRightIcon,
     ClockIcon,
-    PaletteIcon,
     PalmtreeIcon,
+    PaletteIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
-import { SiPuede } from '@/auth/SiPuede'
 import Desplegable from '@/components/Desplegable'
+import { SiPuede } from '@/auth/SiPuede'
 import ErrorDeCarga from '@/components/ErrorDeCarga'
 import { ErrorApi } from '@/lib/api'
 import Segmentos from '@/components/Segmentos'
@@ -25,7 +25,8 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { ENTRADA, retrasoEscalonado } from '@/lib/animaciones'
 import EncabezadoPagina from '@/components/EncabezadoPagina'
 import { getCalendario, getDetalles } from './api'
-import type { DiaCalendario, EmpleadoDetalle, HorarioDia, PeriodoIncapacidad, PeriodoVacaciones } from './types'
+import { useDatos } from '@/lib/consultas'
+import type { DiaCalendario, HorarioDia, PeriodoIncapacidad, PeriodoVacaciones } from './types'
 import CalendarioMensual from './CalendarioMensual'
 import DetalleDia from './DetalleDia'
 import DescargarReporte from './DescargarReporte'
@@ -40,7 +41,7 @@ import VacacionesEmpleado from './VacacionesEmpleado'
 import { EstatusBadge } from './componentes'
 import Avatar from '@/components/Avatar'
 import Ayuda from '@/components/Ayuda'
-import { ESTADOS, ESTADOS_JUSTIFICABLES, ORDEN_ESTADOS } from './estados'
+import { ESTADOS_JUSTIFICABLES, ESTADOS, ORDEN_ESTADOS } from './estados'
 import { claveFecha, fechaDesdeClave, vacacionProgramada } from './formatHora'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
@@ -80,11 +81,36 @@ function sumarMeses(mes: Date, meses: number) {
     return new Date(mes.getFullYear(), mes.getMonth() + meses, 1)
 }
 
+/**
+ * Franja siempre visible arriba del calendario: los estados que hubo en el mes, con su ícono, su color
+ * y cuántos días. La explicación de cada uno está en la Leyenda desplegable.
+ */
+function LeyendaDelMes({ dias }: { dias: DiaCalendario[] }) {
+    const conteo = ORDEN_ESTADOS.map((estado) => ({ estado, dias: dias.filter((d) => d.estado === estado).length })).filter(
+        (c) => c.dias > 0,
+    )
+    if (conteo.length === 0) return null
+    return (
+        <ul aria-label="Días del mes por estado" className="flex flex-wrap gap-x-4 gap-y-1.5 px-1 pb-3 text-xs">
+            {conteo.map(({ estado, dias: cuantos }) => {
+                const { icono: Icono, texto, etiqueta } = ESTADOS[estado]
+                return (
+                    <li key={estado} className="flex items-center gap-1.5">
+                        <Icono className={cn('size-3.5 shrink-0', texto)} />
+                        <span>{etiqueta}</span>
+                        <span className="font-medium text-muted-foreground tabular-nums">{cuantos}</span>
+                    </li>
+                )
+            })}
+        </ul>
+    )
+}
+
 /** Qué significa cada color del calendario, con cuántos días hubo de cada uno en el mes. */
 function Leyenda({ dias, className }: { dias: DiaCalendario[]; className?: string }) {
     return (
         <Desplegable
-            titulo="¿Qué significa cada color?"
+            titulo="¿Qué significa cada estado?"
             icono={PaletteIcon}
             resumen={
                 <span className="flex gap-1.5 pt-1">
@@ -121,15 +147,13 @@ function Leyenda({ dias, className }: { dias: DiaCalendario[]; className?: strin
     )
 }
 
-type MesCargado =
-    | {
-          mes: string
-          hoy: string
-          dias: Map<string, DiaCalendario>
-          vacaciones: PeriodoVacaciones[]
-          incapacidades: PeriodoIncapacidad[]
-      }
-    | { mes: string; error: true }
+type MesConDatos = {
+    mes: string
+    hoy: string
+    dias: Map<string, DiaCalendario>
+    vacaciones: PeriodoVacaciones[]
+    incapacidades: PeriodoIncapacidad[]
+}
 
 /** Hasta cuántos meses adelante se puede ver el calendario (para las vacaciones programadas). */
 const MESES_A_FUTURO = 12
@@ -138,71 +162,58 @@ function AsistenciaDetalle() {
     const { uuid } = useParams()
     const esEscritorio = useMediaQuery('(min-width: 1024px)')
 
-    const [empleado, setEmpleado] = useState<EmpleadoDetalle | null>(null)
-    const [loading, setLoading] = useState(true)
-    // Mensaje si el empleado no cargó por una falla (no porque no exista).
-    const [errorEmpleado, setErrorEmpleado] = useState<string | null>(null)
     const [vista, setVista] = useState<Vista>('calendario')
     const [mes, setMes] = useState(() => inicioDeMes(new Date()))
     // Hacia dónde se movió el último cambio de mes (null = recién abierto).
     const [direccion, setDireccion] = useState<'derecha' | 'izquierda' | null>(null)
-    const [mesCargado, setMesCargado] = useState<MesCargado | null>(null)
     const [seleccionado, setSeleccionado] = useState<string | null>(() => claveFecha(new Date()))
     const [detalleAbierto, setDetalleAbierto] = useState(false)
-    // Se incrementa tras justificar una falta o registrar vacaciones para volver a pedir los datos.
+    // Se incrementa tras cambiar el horario para volver a montar su editor.
     const [version, setVersion] = useState(0)
-    // Solo vuelve a pedir el calendario (permiso de salida, actualización automática): no reinicia las otras pestañas.
-    const [refresco, setRefresco] = useState(0)
-    // Su horario de hoy (viene con el calendario), para el resumen del encabezado.
-    const [horarioSemanal, setHorarioSemanal] = useState<HorarioDia[] | undefined>(undefined)
 
-    useEffect(() => {
-        if (!uuid) return
-        getDetalles(uuid)
-            .then((data) => {
-                setEmpleado(data)
-                setErrorEmpleado(null)
-            })
-            .catch((err) => {
-                console.error('Error al obtener el empleado:', err)
-                // Un 404 es "no existe"; cualquier otra falla se puede reintentar.
-                if (!(err instanceof ErrorApi && err.status === 404)) setErrorEmpleado(err instanceof Error ? err.message : String(err))
-            })
-            .finally(() => setLoading(false))
-    }, [uuid, version])
+    const consultaEmpleado = useDatos(['empleado', uuid], () => getDetalles(uuid!), { activo: Boolean(uuid) })
+    const empleado = consultaEmpleado.datos ?? null
+    const loading = consultaEmpleado.cargando
+    // Mensaje si el empleado no cargó por una falla (no porque no exista: un 404 es "no existe").
+    const fallaEmpleado = consultaEmpleado.error
+    const errorEmpleado =
+        fallaEmpleado && !(fallaEmpleado instanceof ErrorApi && fallaEmpleado.status === 404) ? fallaEmpleado.message : null
 
     const claveMes = claveFecha(mes)
+    // Con un permiso de salida abierto hoy, el calendario se vuelve a pedir cada 15 s para que su checada aparezca sola.
+    const [permisoActivo, setPermisoActivo] = useState(false)
+    const consultaMes = useDatos(
+        ['calendario', uuid, claveMes],
+        () => getCalendario({ uuid, desde: claveMes, hasta: claveFecha(new Date(mes.getFullYear(), mes.getMonth() + 1, 0)) }),
+        { activo: Boolean(uuid), refrescarCada: permisoActivo ? 15_000 : false },
+    )
+    const calendario = consultaMes.datos
+    const { recargar: recargarMes } = consultaMes
+    const { recargar: recargarEmpleado } = consultaEmpleado
+    // Tras justificar una falta o registrar vacaciones se vuelven a pedir los datos (sin parpadeo: se ven los anteriores).
+    const refrescar = recargarMes
+    const recargarTodo = () => {
+        recargarEmpleado()
+        recargarMes()
+        setVersion((v) => v + 1)
+    }
+    // Su horario de hoy (viene con el calendario), para el resumen del encabezado.
+    const horarioSemanal: HorarioDia[] | undefined = calendario?.empleados[0]?.horarioSemanal
 
-    useEffect(() => {
-        if (!uuid) return
-        let vigente = true
-        const hasta = claveFecha(new Date(mes.getFullYear(), mes.getMonth() + 1, 0))
-
-        getCalendario({ uuid, desde: claveMes, hasta })
-            .then((c) => {
-                if (!vigente) return
-                setHorarioSemanal(c.empleados[0]?.horarioSemanal)
-                const dias = new Map((c.empleados[0]?.dias ?? []).map((d) => [d.fecha, d]))
-                setMesCargado({
-                    mes: claveMes,
-                    hoy: c.hoy,
-                    dias,
-                    vacaciones: c.empleados[0]?.vacaciones ?? [],
-                    incapacidades: c.empleados[0]?.incapacidades ?? [],
-                })
-            })
-            .catch((err) => {
-                console.error('Error al obtener el calendario:', err)
-                if (vigente) setMesCargado({ mes: claveMes, error: true })
-            })
-        return () => {
-            vigente = false
-        }
-    }, [uuid, mes, claveMes, version, refresco])
-
-    // Al recargar el mismo mes (tras justificar) se siguen mostrando los datos anteriores, sin parpadeo.
-    const cargandoMes = mesCargado?.mes !== claveMes
-    const datosMes = !cargandoMes && mesCargado && !('error' in mesCargado) ? mesCargado : null
+    const cargandoMes = !calendario && !consultaMes.error
+    const datosMes = useMemo<MesConDatos | null>(
+        () =>
+            calendario
+                ? {
+                      mes: claveMes,
+                      hoy: calendario.hoy,
+                      dias: new Map((calendario.empleados[0]?.dias ?? []).map((d) => [d.fecha, d])),
+                      vacaciones: calendario.empleados[0]?.vacaciones ?? [],
+                      incapacidades: calendario.empleados[0]?.incapacidades ?? [],
+                  }
+                : null,
+        [calendario, claveMes],
+    )
     const dias = useMemo(() => datosMes?.dias ?? new Map<string, DiaCalendario>(), [datosMes])
     const listaDias = useMemo(() => [...dias.values()], [dias])
 
@@ -215,13 +226,8 @@ function AsistenciaDetalle() {
     const incapacidadesDelMes = datosMes?.incapacidades ?? []
     const hoyClave = datosMes?.hoy ?? claveFecha(new Date())
 
-    // Con un permiso de salida abierto hoy, se vuelve a pedir cada 15 s para que su checada aparezca sola.
-    const permisoActivo = dias.get(hoyClave)?.permisoSalida?.situacion === 'activo'
-    useEffect(() => {
-        if (!permisoActivo) return
-        const intervalo = setInterval(() => setRefresco((v) => v + 1), 15_000)
-        return () => clearInterval(intervalo)
-    }, [permisoActivo])
+    const conPermiso = dias.get(hoyClave)?.permisoSalida?.situacion === 'activo'
+    if (conPermiso !== permisoActivo) setPermisoActivo(conPermiso)
 
     const irAMes = (nuevo: Date) => {
         // El calendario entra desde el lado hacia el que se navega.
@@ -274,6 +280,7 @@ function AsistenciaDetalle() {
             key={seleccionado ?? 'ninguno'}
             fecha={seleccionado}
             dia={diaSeleccionado}
+            uuid={uuid}
             programada={seleccionado && !diaSeleccionado ? vacacionProgramada(vacacionesDelMes, seleccionado, hoyClave) : null}
             checadasManuales={
                 diaSeleccionado && (
@@ -282,7 +289,7 @@ function AsistenciaDetalle() {
                         uuid={uuid}
                         dia={diaSeleccionado}
                         hoy={hoyClave}
-                        onCambio={() => setRefresco((v) => v + 1)}
+                        onCambio={refrescar}
                     />
                 )
             }
@@ -296,12 +303,12 @@ function AsistenciaDetalle() {
                             key={diaSeleccionado.fecha}
                             uuid={uuid}
                             dia={diaSeleccionado}
-                            onCambio={() => setVersion((v) => v + 1)}
+                            onCambio={recargarTodo}
                         />
                     </SiPuede>
                 ) : diaSeleccionado?.fecha === hoyClave ? (
                     // Solo hoy, si ya llegó y no ha salido (o si tiene un permiso abierto).
-                    <PermisoSalida uuid={uuid} dia={diaSeleccionado} onCambio={() => setRefresco((v) => v + 1)} />
+                    <PermisoSalida uuid={uuid} dia={diaSeleccionado} onCambio={refrescar} />
                 ) : undefined
             }
         />
@@ -344,7 +351,7 @@ function AsistenciaDetalle() {
                         ingreso={empleado.Ingreso}
                         horarioSemanal={horarioSemanal}
                         variante="icono"
-                        onCambio={() => setVersion((v) => v + 1)}
+                        onCambio={recargarTodo}
                     />
                 </div>
             </section>
@@ -371,7 +378,7 @@ function AsistenciaDetalle() {
                         variant="ghost"
                         size="icon"
                         aria-label="Mes anterior"
-                        title="Mes anterior"
+                        data-ayuda="Mes anterior"
                         disabled={!puedeRetroceder}
                         onClick={() => irAMes(sumarMeses(mes, -1))}
                     >
@@ -405,7 +412,7 @@ function AsistenciaDetalle() {
                         variant="ghost"
                         size="icon"
                         aria-label="Mes siguiente"
-                        title="Mes siguiente"
+                        data-ayuda="Mes siguiente"
                         disabled={!puedeAvanzar}
                         onClick={() => irAMes(sumarMeses(mes, 1))}
                     >
@@ -429,14 +436,20 @@ function AsistenciaDetalle() {
             </div>
 
             {vista === 'vacaciones' ? (
-                <VacacionesEmpleado key={version} uuid={uuid} onCambio={() => setVersion((v) => v + 1)} />
+                <VacacionesEmpleado
+                    key={version}
+                    uuid={uuid}
+                    nombre={empleado.Nombre}
+                    horarioSemanal={horarioSemanal}
+                    onCambio={recargarTodo}
+                />
             ) : vista === 'incapacidad' ? (
-                <IncapacidadEmpleado uuid={uuid} onCambio={() => setRefresco((v) => v + 1)} />
-            ) : mesCargado && 'error' in mesCargado && !cargandoMes ? (
+                <IncapacidadEmpleado uuid={uuid} onCambio={refrescar} />
+            ) : consultaMes.error && !calendario ? (
                 <ErrorDeCarga
                     mensaje="Revisa tu conexión e inténtalo de nuevo."
                     que="este mes"
-                    onRecargar={() => setRefresco((v) => v + 1)}
+                    onRecargar={refrescar}
                 />
             ) : vista === 'horas' ? (
                 <HorasTrabajadas mes={mes} dias={listaDias} cargando={cargandoMes} />
@@ -446,6 +459,7 @@ function AsistenciaDetalle() {
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="space-y-3">
                         <section className={cn('rounded-lg border bg-card p-2 sm:p-3', ENTRADA)}>
+                            {!cargandoMes && <LeyendaDelMes dias={listaDias} />}
                             <CalendarioMensual
                                 key={claveMes}
                                 direccion={direccion}

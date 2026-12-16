@@ -16,6 +16,8 @@ import type { DiaCalendario, EstadoDia } from './types'
 
 type Estilo = {
   etiqueta: string
+  /** Versión corta para las celdas del calendario (cabe en una línea). */
+  corta: string
   /** Qué significa, en palabras simples (se muestra en leyendas y ayudas). */
   descripcion: string
   icono: LucideIcon
@@ -69,60 +71,70 @@ const TONOS = {
 export const ESTADOS: Record<EstadoDia, Estilo> = {
   asistio: {
     etiqueta: 'Asistió',
+    corta: 'Asistió',
     descripcion: 'Registró entrada y salida.',
     icono: CircleCheckIcon,
     ...TONOS.verde,
   },
   retardo: {
     etiqueta: 'Retardo',
+    corta: 'Retardo',
     descripcion: 'Registró entrada y salida, pero llegó más de 15 min después de su hora de entrada (y menos de 30).',
     icono: AlarmClockIcon,
     ...TONOS.ambar,
   },
   permiso: {
     etiqueta: 'Salió con permiso',
+    corta: 'Con permiso',
     descripcion: 'Salió antes de su hora con permiso: checó dentro de los 10 minutos que se le dieron.',
     icono: DoorOpenIcon,
     ...TONOS.indigo,
   },
   sin_salida: {
     etiqueta: 'Falta registrar salida',
+    corta: 'Sin salida',
     descripcion: 'Registró su entrada, pero no su salida.',
     icono: LogOutIcon,
     ...TONOS.ambar,
   },
   sin_entrada: {
     etiqueta: 'Falta registrar entrada',
+    corta: 'Sin entrada',
     descripcion: 'Registró su salida, pero no su entrada.',
     icono: LogInIcon,
     ...TONOS.ambar,
   },
   falta: {
     etiqueta: 'Falta',
+    corta: 'Falta',
     descripcion: 'Día laboral sin ningún registro, o llegó más de 30 min después de su hora de entrada.',
     icono: CircleXIcon,
     ...TONOS.rojo,
   },
   justificada: {
     etiqueta: 'Falta justificada',
+    corta: 'Justificada',
     descripcion: 'Faltó, pero un administrador lo justificó con un motivo.',
     icono: FileCheckIcon,
     ...TONOS.indigo,
   },
   vacaciones: {
     etiqueta: 'Vacaciones',
+    corta: 'Vacaciones',
     descripcion: 'Día laboral dentro de un periodo de vacaciones que pidió: no cuenta como falta.',
     icono: PalmtreeIcon,
     ...TONOS.indigo,
   },
   incapacidad: {
     etiqueta: 'Incapacidad',
+    corta: 'Incapacidad',
     descripcion: 'Día laboral dentro de una incapacidad registrada: no cuenta como falta.',
     icono: BandageIcon,
     ...TONOS.indigo,
   },
   pendiente: {
     etiqueta: 'Pendiente',
+    corta: 'Pendiente',
     descripcion: 'Es hoy, todavía no registra nada y aún no pasan 30 min de su hora de entrada.',
     icono: ClockIcon,
     ...TONOS.gris,
@@ -130,6 +142,7 @@ export const ESTADOS: Record<EstadoDia, Estilo> = {
   },
   descanso: {
     etiqueta: 'Descanso',
+    corta: 'Descanso',
     descripcion: 'Día de descanso según su horario, sin registros.',
     icono: MoonIcon,
     ...TONOS.gris,

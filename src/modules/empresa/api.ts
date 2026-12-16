@@ -24,5 +24,5 @@ export function getEmpresa(): Promise<EmpresaGuardada | null> {
 
 /** Reemplaza todos los datos. Requiere el permiso "editar Empresa". */
 export function guardarEmpresa(datos: DatosEmpresa): Promise<EmpresaGuardada> {
-  return pedirJson('/api/empresa', { method: 'PUT', body: datos })
+  return pedirJson('/api/empresa', { method: 'PUT', body: datos, aviso: 'Datos de la empresa guardados' })
 }

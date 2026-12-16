@@ -1,29 +1,33 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   ArrowDownUpIcon,
   CalendarDaysIcon,
-  Loader2Icon,
   SearchIcon,
-  TriangleAlertIcon,
   UserCogIcon,
+  Loader2Icon,
+  TriangleAlertIcon,
   UserMinusIcon,
   UserRoundCheckIcon,
   UsersIcon,
+  FileSignatureIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
-import { cambiarActivo, getAreas, type Area } from './api'
+import { getAreas, cambiarActivo, type Area } from './api'
 import AsistenciaHoy from './AsistenciaHoy'
 import DatosPersonalesTrabajador from './DatosPersonalesTrabajador'
 import EditarTrabajador from './EditarTrabajador'
+import ContratoBadge from './ContratoBadge'
+import { useDatos } from '@/lib/consultas'
 import FormularioTrabajador from './FormularioTrabajador'
 import GestionAreas from './GestionAreas'
+import { CONTRATOS, type TipoContrato } from './contratos'
 import { usePuede } from '@/auth/permisos'
 import { SiPuede } from '@/auth/SiPuede'
-import { getCalendario, getEmpleados } from '@/modules/asistencias/api'
 import { EstatusBadge } from '@/modules/asistencias/componentes'
 import { fechaDesdeClave } from '@/modules/asistencias/formatHora'
+import { useCalendarioHoy, useEmpleados } from '@/modules/asistencias/consultas'
 import type { DiaCalendario, Empleado } from '@/modules/asistencias/types'
 import HorarioTrabajador from '@/modules/asistencias/HorarioTrabajador'
 import Avatar from '@/components/Avatar'
@@ -49,7 +53,7 @@ type Orden = 'nombre' | 'id' | 'ingreso_reciente' | 'ingreso_antiguo'
 
 const ORDENES: { id: Orden; nombre: string }[] = [
   { id: 'nombre', nombre: 'Nombre (A–Z)' },
-  { id: 'id', nombre: 'ID del checador' },
+  { id: 'id', nombre: 'PIN del checador' },
   { id: 'ingreso_reciente', nombre: 'Ingreso: más recientes' },
   { id: 'ingreso_antiguo', nombre: 'Ingreso: más antiguos' },
 ]
@@ -126,21 +130,31 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
     <li
       // Nombre único por fila: con él, la fila se desliza a su nuevo lugar al filtrar (ver src/lib/transicion.ts).
       style={{ ...retrasoEscalonado(posicion), viewTransitionName: `trabajador-${empleado.Uuid}` }}
-      className={cn(ENTRADA, !empleado.Activo && 'bg-muted/20')}>
+      className={cn(ENTRADA, !empleado.Activo && 'bg-muted/20')}
+    >
       <div className="group flex min-h-11 items-center gap-3 px-3 py-1.5">
-        <Avatar nombre={empleado.Nombre} foto={empleado.Foto} className={cn('size-6 text-[0.625rem]', !empleado.Activo && 'grayscale')} />
+        <Avatar
+          nombre={empleado.Nombre}
+          foto={empleado.Foto}
+          className={cn('size-6 text-[0.625rem]', !empleado.Activo && 'grayscale')}
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate text-[0.8125rem] font-medium">{empleado.Nombre}</p>
             {!empleado.Activo && <EstatusBadge activo={false} />}
+            <ContratoBadge tipo={empleado.TipoContrato} />
           </div>
           {/* En el celular el área y el estado de hoy van debajo del nombre. */}
           <p className="truncate text-xs text-muted-foreground md:hidden">{empleado.Area?.trim() || 'Sin área'}</p>
           {hoy && <AsistenciaHoy dia={hoy} className="md:hidden" />}
         </div>
-        <span className="hidden w-36 truncate text-[0.8125rem] text-muted-foreground md:block">{empleado.Area?.trim() || 'Sin área'}</span>
-        <span className="hidden w-28 text-[0.8125rem] text-muted-foreground tabular-nums lg:block">{fechaIngreso(empleado.Ingreso)}</span>
-        <span className="hidden w-16 text-[0.8125rem] text-muted-foreground tabular-nums lg:block" title="ID en el checador">
+        <span className="hidden w-36 truncate text-[0.8125rem] text-muted-foreground md:block">
+          {empleado.Area?.trim() || 'Sin área'}
+        </span>
+        <span className="hidden w-28 text-[0.8125rem] text-muted-foreground tabular-nums lg:block">
+          {fechaIngreso(empleado.Ingreso)}
+        </span>
+        <span className="hidden w-16 text-[0.8125rem] text-muted-foreground tabular-nums lg:block" title="PIN del checador">
           {empleado.PinChecador}
         </span>
         <span className="hidden w-40 md:block">{hoy && <AsistenciaHoy dia={hoy} compacto />}</span>
@@ -161,7 +175,7 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
               size="icon-sm"
               className={cn('text-muted-foreground', darDeBaja && 'hover:bg-destructive/10 hover:text-destructive')}
               aria-label={`${textoAccion} a ${empleado.Nombre}`}
-              title={textoAccion}
+              data-ayuda={textoAccion}
               aria-expanded={confirmando}
               onClick={() => setConfirmando((v) => !v)}
             >
@@ -172,15 +186,10 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
       </div>
 
       {confirmando && (
-        <div
-          className={cn(
-            'mx-3 mb-3 rounded-lg border bg-muted/40 p-3 sm:ml-12',
-            ENTRADA,
-          )}
-        >
+        <div className={cn('mx-3 mb-3 rounded-lg border bg-muted/40 p-3 sm:ml-12', ENTRADA)}>
           <p className="flex items-center gap-2 text-sm font-medium">
-            <TriangleAlertIcon className={cn('size-4', darDeBaja ? 'text-destructive' : 'text-muted-foreground')} />
-            ¿{textoAccion} a {empleado.Nombre}?
+            <TriangleAlertIcon className={cn('size-4', darDeBaja ? 'text-destructive' : 'text-muted-foreground')} />¿{textoAccion}{' '}
+            a {empleado.Nombre}?
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {darDeBaja
@@ -197,7 +206,11 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
               className={darDeBaja ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
               onClick={confirmar}
             >
-              {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <IconoAccion data-icon="inline-start" />}
+              {enviando ? (
+                <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <IconoAccion data-icon="inline-start" />
+              )}
               Sí, {textoAccion.toLowerCase()}
             </Button>
           </div>
@@ -209,41 +222,31 @@ function FilaTrabajador({ empleado, posicion, areas, onAreaCreada, onCambio, hoy
 }
 
 function TrabajadoresPage() {
-  const [empleados, setEmpleados] = useState<Empleado[]>([])
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { empleados, cambiar: setEmpleados, cargando, error: errorCarga } = useEmpleados()
+  const error = errorCarga?.message ?? null
   const [filtro, setFiltro] = useState<Filtro>('activos')
   const [busqueda, setBusqueda] = useState('')
   const [orden, setOrden] = useState<Orden>('nombre')
   const [filtroIngreso, setFiltroIngreso] = useState<FiltroIngreso>('')
+  const [filtroContrato, setFiltroContrato] = useState<TipoContrato | 'sin' | ''>('')
   const puedeVerAsistencia = usePuede('ver', 'Asistencia')
   const puedeGestionar = usePuede('gestionar', 'Empleado')
   const puedeEditar = usePuede('editar', 'Empleado')
   // Asistencia de hoy de cada trabajador activo, por Uuid.
-  const [hoyPorEmpleado, setHoyPorEmpleado] = useState<Map<string, DiaCalendario>>(new Map())
-
-  useEffect(() => {
-    getEmpleados()
-      .then(setEmpleados)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setCargando(false))
-  }, [])
-
-  useEffect(() => {
-    if (!puedeVerAsistencia) return
-    // Es complementario: si falla, la lista se muestra igual, sin la asistencia de hoy.
-    getCalendario()
-      .then((c) => setHoyPorEmpleado(new Map(c.empleados.flatMap((e) => (e.dias[0] ? [[e.Uuid, e.dias[0]] as const] : [])))))
-      .catch((err) => console.error('Error al obtener la asistencia de hoy:', err))
-  }, [puedeVerAsistencia])
+  // Es complementario: si falla, la lista se muestra igual, sin la asistencia de hoy.
+  const { datos: calendarioHoy } = useCalendarioHoy({ activo: puedeVerAsistencia })
+  const hoyPorEmpleado = useMemo(
+    () =>
+      new Map<string, DiaCalendario>(
+        calendarioHoy?.empleados.flatMap((e) => (e.dias[0] ? [[e.Uuid, e.dias[0]] as const] : [])) ?? [],
+      ),
+    [calendarioHoy],
+  )
 
   // Catálogo de áreas. El conteo de trabajadores se recalcula aquí para que siga al día al dar altas, bajas o cambios.
-  const [catalogoAreas, setCatalogoAreas] = useState<Area[]>([])
-  useEffect(() => {
-    getAreas()
-      .then(setCatalogoAreas)
-      .catch((err) => console.error('Error al obtener las áreas:', err))
-  }, [])
+  const { datos: catalogoGuardado, setDatos: setAreas } = useDatos(['areas'], getAreas)
+  const catalogoAreas = useMemo(() => catalogoGuardado ?? [], [catalogoGuardado])
+  const setCatalogoAreas = (cambio: (lista: Area[]) => Area[]) => setAreas((l) => cambio(l ?? []))
   const areas = useMemo(() => {
     const clave = (nombre: string | null) => (nombre ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
     return catalogoAreas.map((a) => ({
@@ -257,7 +260,7 @@ function TrabajadoresPage() {
 
   const visibles = useMemo(() => {
     const texto = sinAcentos(busqueda.trim())
-    // Un número (con o sin "#") es el ID del checador y se busca exacto; si no, por nombre o área.
+    // Un número (con o sin "#") es el PIN del checador y se busca exacto; si no, por nombre o área.
     const id = /^#?\d+$/.test(texto) ? Number(texto.replace('#', '')) : null
     return empleados
       .filter((e) => (filtro === 'todos' ? true : filtro === 'activos' ? e.Activo : !e.Activo))
@@ -265,8 +268,12 @@ function TrabajadoresPage() {
         !texto ? true : id !== null ? e.PinChecador === id : sinAcentos(`${e.Nombre} ${e.Area ?? ''}`).includes(texto),
       )
       .filter((e) => cumpleIngreso(e.Ingreso, filtroIngreso, format(new Date(), 'yyyy-MM')))
+      .filter((e) => (!filtroContrato ? true : filtroContrato === 'sin' ? !e.TipoContrato : e.TipoContrato === filtroContrato))
       .sort(comparar(orden))
-  }, [empleados, filtro, busqueda, filtroIngreso, orden])
+  }, [empleados, filtro, busqueda, filtroIngreso, filtroContrato, orden])
+  // Catálogo de contratos: cuántos activos hay de cada tipo.
+  const porContrato = (tipo: TipoContrato | 'sin') =>
+    empleados.filter((e) => e.Activo && (tipo === 'sin' ? !e.TipoContrato : e.TipoContrato === tipo)).length
 
   // Años en los que ingresó alguien (del más reciente al más antiguo), para el filtro "Ingresó".
   const aniosDeIngreso = useMemo(
@@ -316,7 +323,7 @@ function TrabajadoresPage() {
           <div className="relative sm:w-64">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nombre o ID"
+              placeholder="Buscar por nombre o PIN"
               className="h-8 pl-8 text-[0.8125rem]"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -365,15 +372,41 @@ function TrabajadoresPage() {
                 {haySinFecha && <option value="sin">Sin fecha de ingreso</option>}
               </select>
             </label>
+            <label className="relative col-span-2 flex items-center sm:col-span-1">
+              <span className="sr-only">Tipo de contrato</span>
+              <FileSignatureIcon className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
+              <select
+                title="Tipo de contrato"
+                className={cn(CLASES_SELECT, 'w-full pl-8', filtroContrato && 'border-primary/50 text-primary')}
+                value={filtroContrato}
+                onChange={(e) => {
+                  const valor = e.target.value as TipoContrato | 'sin' | ''
+                  conTransicion(() => setFiltroContrato(valor))
+                }}
+              >
+                <option value="">Contrato: todos</option>
+                {CONTRATOS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre} ({porContrato(c.id)})
+                  </option>
+                ))}
+                <option value="sin">Sin registrar ({porContrato('sin')})</option>
+              </select>
+            </label>
           </div>
         </div>
         <Segmentos
           etiqueta="Filtrar"
           opciones={FILTROS.map((f) => ({
             ...f,
-            nombre: cargando ? f.nombre : `${f.nombre} ${f.id === 'activos' ? activos : f.id === 'bajas' ? empleados.length - activos : empleados.length}`,
+            nombre: cargando
+              ? f.nombre
+              : `${f.nombre} ${f.id === 'activos' ? activos : f.id === 'bajas' ? empleados.length - activos : empleados.length}`,
           }))}
-          valor={filtro} onCambio={(valor) => conTransicion(() => setFiltro(valor))} className="w-full sm:w-fit" />
+          valor={filtro}
+          onCambio={(valor) => conTransicion(() => setFiltro(valor))}
+          className="w-full sm:w-fit"
+        />
       </div>
 
       {cargando ? (
@@ -407,23 +440,23 @@ function TrabajadoresPage() {
             <span className="flex-1 pl-9">Nombre</span>
             <span className="w-36">Área</span>
             <span className="hidden w-28 lg:block">Ingreso</span>
-            <span className="hidden w-16 lg:block">ID</span>
+            <span className="hidden w-16 lg:block">PIN</span>
             <span className="w-40">Hoy</span>
             <span className="w-[7.5rem]" />
           </div>
-        <ul className="divide-y">
-          {visibles.map((e, i) => (
-            <FilaTrabajador
-              key={e.Uuid}
-              empleado={e}
-              posicion={i}
-              areas={areas}
-              onAreaCreada={agregarArea}
-              onCambio={reemplazar}
-              hoy={hoyPorEmpleado.get(e.Uuid)}
-            />
-          ))}
-        </ul>
+          <ul className="divide-y">
+            {visibles.map((e, i) => (
+              <FilaTrabajador
+                key={e.Uuid}
+                empleado={e}
+                posicion={i}
+                areas={areas}
+                onAreaCreada={agregarArea}
+                onCambio={reemplazar}
+                hoy={hoyPorEmpleado.get(e.Uuid)}
+              />
+            ))}
+          </ul>
         </div>
       )}
     </div>

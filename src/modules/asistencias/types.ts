@@ -9,6 +9,10 @@ export interface Empleado {
   Foto: string | null
   /** ID con el que se registra en el checador (lo genera el sistema). Las marcas traen este número como PIN. */
   PinChecador: number
+  /** Tipo de contrato; null o ausente = sin registrar. */
+  TipoContrato?: 'indefinido' | 'obra' | 'temporal' | null
+  /** Puesto (p. ej. "Encargado"); sale en la nómina semanal. */
+  Puesto?: string | null
 }
 
 export interface EstadoAsistencia {
@@ -20,22 +24,20 @@ export interface Asistencia {
   id: number
   Empleados: Empleado
   HoraEntrada: string | null
-  InicioComida: string | null
-  FinComida: string | null
   HoraSalida: string | null
   Estado: EstadoAsistencia | null
 }
 
 export interface Registro {
   HoraEntrada: string | null
-  InicioComida: string | null
-  FinComida: string | null
   HoraSalida: string | null
   /** Solo en faltas guardadas por el sistema (no tienen horas). */
   Fecha: string | null
   Estado: EstadoAsistencia | null
   /** Solo en faltas justificadas: el motivo y quién lo escribió. */
   Justificacion: string | null
+  /** Archivo que justifica la falta, si tiene (ruta en el bucket documentos). */
+  Documento?: string | null
   JustificadoPor: string | null
 }
 
@@ -88,6 +90,8 @@ export interface PeriodoVacaciones {
   Fechas: string[]
   Dias: number
   Nota: string | null
+  /** Archivo de respaldo (oficio o comprobante), si tiene: ruta en el bucket documentos. */
+  Documento?: string | null
   RegistradoPor?: string | null
   RegistradoEn?: string
 }
@@ -198,6 +202,8 @@ export interface Vacaciones {
     anioDeServicio: number
     aniversario: string
     disfrutarAntesDe: string
+    /** Desde esta fecha ya no las puede reclamar (1 año después de la fecha límite, art. 516). */
+    prescribeEl: string
     dias: number
     vencido: boolean
   } | null

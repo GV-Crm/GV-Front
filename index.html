@@ -16,9 +16,36 @@
         if (escalas[p.tamano]) document.documentElement.style.fontSize = escalas[p.tamano] * 100 + '%'
       } catch (e) {}
     </script>
+    <!-- Pantalla de carga: se ve desde el primer instante (antes de que cargue React) hasta saber si hay sesión.
+         La misma pantalla la dibuja src/components/PantallaCarga.tsx, así no hay salto entre las dos. -->
+    <style>
+      .pantalla-carga {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; background: oklch(1 0 0); color: oklch(0.235 0.01 275);
+        font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em;
+      }
+      html.dark .pantalla-carga { background: oklch(0.19 0.006 275); color: oklch(0.95 0.003 275); }
+      .pantalla-carga-marca { font-size: 1.5rem; line-height: 1; }
+      .pantalla-carga-marca b { font-weight: 800; }
+      .pantalla-carga-marca span { font-weight: 450; }
+      .pantalla-carga-barra { position: relative; width: 96px; height: 3px; overflow: hidden; border-radius: 999px; background: oklch(0.5 0.17 275 / 0.15); }
+      .pantalla-carga-barra::after {
+        content: ''; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: oklch(0.5 0.17 275);
+        animation: pantalla-carga 1.1s ease-in-out infinite;
+      }
+      html.dark .pantalla-carga-barra { background: oklch(0.66 0.14 275 / 0.2); }
+      html.dark .pantalla-carga-barra::after { background: oklch(0.66 0.14 275); }
+      @keyframes pantalla-carga { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .pantalla-carga-barra::after { animation: none; width: 100%; opacity: 0.5; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="pantalla-carga" role="status" aria-label="Cargando GV One">
+        <div class="pantalla-carga-marca"><b>GV</b> <span>One</span></div>
+        <div class="pantalla-carga-barra"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

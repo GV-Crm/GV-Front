@@ -138,7 +138,7 @@ function CalendarioAsistencias({ asistencias }: { asistencias: Asistencia[] }) {
 
                 {!diaSeleccionado ? (
                     <p className="text-muted-foreground text-sm">
-                        Haz clic en un día del calendario para ver sus horarios de entrada, comida y salida.
+                        Haz clic en un día del calendario para ver sus horarios de entrada y salida.
                     </p>
                 ) : !asistencia ? (
                     <p className="text-muted-foreground text-sm">
@@ -148,12 +148,6 @@ function CalendarioAsistencias({ asistencias }: { asistencias: Asistencia[] }) {
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <dt className="text-muted-foreground">Entrada</dt>
                         <dd>{formatHora(asistencia.HoraEntrada)}</dd>
-
-                        <dt className="text-muted-foreground">Inicio comida</dt>
-                        <dd>{formatHora(asistencia.InicioComida)}</dd>
-
-                        <dt className="text-muted-foreground">Fin comida</dt>
-                        <dd>{formatHora(asistencia.FinComida)}</dd>
 
                         <dt className="text-muted-foreground">Salida</dt>
                         <dd>{formatHora(asistencia.HoraSalida)}</dd>

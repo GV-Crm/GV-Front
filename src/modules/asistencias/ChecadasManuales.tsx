@@ -1,5 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { ClockPlusIcon, HandIcon, Loader2Icon, LogInIcon, LogOutIcon, TimerIcon, TimerOffIcon, Trash2Icon, type LucideIcon } from 'lucide-react'
+import {
+  ClockPlusIcon,
+  HandIcon,
+  Loader2Icon,
+  LogInIcon,
+  LogOutIcon,
+  TimerIcon,
+  TimerOffIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from 'lucide-react'
 import { quitarChecadaManual, registrarChecadasManuales, type HorasManuales } from './api'
 import { formatHora } from './formatHora'
 import type { ChecadaManual, DiaCalendario, TipoChecadaManual } from './types'
@@ -7,6 +17,7 @@ import { usePuede } from '@/auth/permisos'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Ayuda from '@/components/Ayuda'
+import { confirmar } from '@/lib/confirmar'
 
 const MAX_MOTIVO = 200
 
@@ -17,6 +28,15 @@ const TIPOS: { tipo: TipoChecadaManual; campo: keyof HorasManuales; nombre: stri
   { tipo: 'fin_extra', campo: 'finExtra', nombre: 'Fin de tiempo extra', icono: TimerOffIcon },
 ]
 const nombreTipo = (tipo: TipoChecadaManual) => TIPOS.find((t) => t.tipo === tipo)?.nombre ?? tipo
+
+/** La entrada se registra desde 1 h antes de su hora de entrada (igual que en el backend, jornada.ts). */
+function minimoDeEntrada(dia: DiaCalendario) {
+  const entrada = dia.horario?.entrada
+  if (!entrada) return null
+  const [h, m] = entrada.split(':').map(Number)
+  const minutos = Math.max(h * 60 + m - 60, 0)
+  return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`
+}
 
 /** El tiempo extra se abre a partir de su hora de salida de ese día y se cuenta desde ahí (igual que en el backend, jornada.ts). */
 function limiteExtra(dia: DiaCalendario) {
@@ -30,13 +50,26 @@ function limiteExtra(dia: DiaCalendario) {
   return semana === 6 ? '14:00' : '18:00'
 }
 
-function FilaChecada({ checada, puedeQuitar, onQuitada }: { checada: ChecadaManual; puedeQuitar: boolean; onQuitada: () => void }) {
+function FilaChecada({
+  checada,
+  puedeQuitar,
+  onQuitada,
+}: {
+  checada: ChecadaManual
+  puedeQuitar: boolean
+  onQuitada: () => void
+}) {
   const [quitando, setQuitando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const Icono = TIPOS.find((t) => t.tipo === checada.Tipo)?.icono ?? HandIcon
 
   async function quitar() {
-    if (!window.confirm(`¿Quitar la ${nombreTipo(checada.Tipo).toLowerCase()} de las ${formatHora(checada.FechaHora)} registrada a mano?`)) return
+    if (
+      !(await confirmar(
+        `¿Quitar la ${nombreTipo(checada.Tipo).toLowerCase()} de las ${formatHora(checada.FechaHora)} registrada a mano?`,
+      ))
+    )
+      return
     setQuitando(true)
     setError(null)
     try {
@@ -63,7 +96,14 @@ function FilaChecada({ checada, puedeQuitar, onQuitada }: { checada: ChecadaManu
         {error && <p className="text-xs text-destructive">{error}</p>}
       </div>
       {puedeQuitar && (
-        <Button variant="ghost" size="icon-sm" aria-label="Quitar esta checada" title="Quitar" disabled={quitando} onClick={quitar}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Quitar esta checada"
+          data-ayuda="Quitar"
+          disabled={quitando}
+          onClick={quitar}
+        >
           {quitando ? <Loader2Icon className="animate-spin" /> : <Trash2Icon />}
         </Button>
       )}
@@ -85,6 +125,7 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
   const [error, setError] = useState<string | null>(null)
 
   const limite = limiteExtra(dia)
+  const minimoEntrada = minimoDeEntrada(dia)
   // Solo se ofrecen los tipos que no tiene ya a mano ese día (y en su día de descanso no hay tiempo extra).
   const disponibles = TIPOS.filter(
     (t) => !registradas.some((r) => r.Tipo === t.tipo) && (limite || (t.tipo !== 'inicio_extra' && t.tipo !== 'fin_extra')),
@@ -124,9 +165,7 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
             <FilaChecada key={c.id} checada={c} puedeQuitar={puede} onQuitada={onCambio} />
           ))}
         </ul>
-      ) : (
-        null
-      )}
+      ) : null}
 
       {puede && disponibles.length > 0 && !abierto && (
         <Button variant="outline" size="sm" className="w-full bg-card" onClick={() => setAbierto(true)}>
@@ -140,9 +179,10 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
           <p className="flex items-center gap-1 text-xs font-medium">
             Horas que faltan
             <Ayuda>
-              Llena solo las horas que el checador no registró (hora de México). El día se vuelve a calcular con ellas: asistencia,
-              retardo, falta y tiempo extra.
-              {limite && ` El tiempo extra se cuenta desde su hora de salida (${limite}); si terminó después de medianoche, pon la hora tal cual (ej. 00:30).`}
+              Llena solo las horas que el checador no registró (hora de México). El día se vuelve a calcular con ellas:
+              asistencia, retardo, falta y tiempo extra.
+              {limite && ` El tiempo extra se cuenta desde su hora de salida (${limite}) y se registra hasta las 23:59.`}
+              {minimoEntrada && ` La entrada, desde las ${minimoEntrada}.`}
             </Ayuda>
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -155,7 +195,13 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
                 <Input
                   type="time"
                   value={horas[t.campo] ?? ''}
-                  min={t.tipo === 'inicio_extra' && limite ? limite : undefined}
+                  min={
+                    t.tipo === 'inicio_extra' && limite
+                      ? limite
+                      : t.tipo === 'entrada' && minimoEntrada
+                        ? minimoEntrada
+                        : undefined
+                  }
                   onChange={(e) => setHoras({ ...horas, [t.campo]: e.target.value || undefined })}
                   className="bg-card"
                 />
@@ -183,7 +229,11 @@ function ChecadasManuales({ uuid, dia, hoy, onCambio }: { uuid: string; dia: Dia
               Cancelar
             </Button>
             <Button type="submit" size="sm" disabled={enviando || llenas === 0 || !motivo.trim()}>
-              {enviando ? <Loader2Icon data-icon="inline-start" className="animate-spin" /> : <ClockPlusIcon data-icon="inline-start" />}
+              {enviando ? (
+                <Loader2Icon data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <ClockPlusIcon data-icon="inline-start" />
+              )}
               Registrar
             </Button>
           </div>
