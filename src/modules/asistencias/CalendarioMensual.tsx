@@ -75,7 +75,8 @@ function CalendarioMensual({
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {celdas.map((fecha, i) => {
           if (!fecha) return <div key={`vacio-${i}`} />
-          if (cargando) return <Skeleton key={fecha} className="h-11 rounded-lg @[39rem]:h-14 @[43rem]:h-[4.5rem]" />
+          if (cargando)
+            return <Skeleton key={fecha} className="h-12 rounded-lg @[28rem]:h-14 @[39rem]:h-[4.5rem] @[43rem]:h-[5.5rem]" />
 
           const dia = dias.get(fecha)
           const incapacidad = !dia && vacacionProgramada(incapacidades, fecha, hoy)
@@ -104,36 +105,38 @@ function CalendarioMensual({
               // Al abrir, los días brotan en diagonal (columna + fila); al cambiar de mes se desliza todo junto.
               style={direccion ? undefined : { animationDelay: `${((i % 7) + Math.floor(i / 7)) * 30}ms` }}
               className={cn(
-                'group flex h-11 min-w-0 flex-col gap-0.5 rounded-lg border p-1 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50 @[28rem]:p-1.5 @[39rem]:h-14 @[43rem]:h-[4.5rem]',
+                'group flex h-12 min-w-0 flex-col rounded-lg border p-1 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50 @[28rem]:h-14 @[28rem]:p-1.5 @[39rem]:h-[4.5rem] @[43rem]:h-[5.5rem]',
                 estilo ? estilo.celda : 'border-dashed bg-muted/20 text-muted-foreground/60',
                 esProgramado && 'border-dashed border-primary/40',
                 !direccion && 'celda-brota',
                 seleccionado === fecha && 'z-10 scale-[1.04] shadow-md ring-2 ring-primary ring-offset-1 ring-offset-card',
               )}
             >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={cn(
-                    'flex size-5 items-center justify-center rounded-full text-xs font-semibold tabular-nums @[28rem]:size-6 @[28rem]:text-sm',
-                    esHoy && 'bg-primary text-primary-foreground',
-                  )}
-                >
-                  {Number(fecha.slice(8))}
-                </span>
-                {estilo && <estilo.icono className={cn('hidden size-4 shrink-0 @[39rem]:block', estilo.texto)} />}
+              <span
+                className={cn(
+                  'flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums @[28rem]:size-6 @[28rem]:text-sm',
+                  esHoy && 'bg-primary text-primary-foreground',
+                )}
+              >
+                {Number(fecha.slice(8))}
+              </span>
+
+              {/* El ícono va en medio del espacio que queda bajo el número; abajo, su nombre corto y el horario. */}
+              <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0.5">
+                {estilo && <estilo.icono className={cn('size-4 shrink-0 @[39rem]:size-[1.125rem]', estilo.texto)} />}
+                {estilo && (
+                  <span
+                    className={cn('hidden max-w-full truncate text-xs leading-tight font-medium @[39rem]:block', estilo.texto)}
+                  >
+                    {estilo.corta}
+                  </span>
+                )}
+                {horario && (
+                  <span className="hidden max-w-full truncate text-xs leading-tight text-muted-foreground tabular-nums @[43rem]:block">
+                    {horario}
+                  </span>
+                )}
               </div>
-
-              {estilo && <estilo.icono className={cn('mx-auto mt-0.5 size-3.5 shrink-0 @[39rem]:hidden', estilo.texto)} />}
-
-              {/* El estado (nombre corto) con su color; el nombre completo sale al pasar el mouse. */}
-              {estilo && (
-                <span className={cn('hidden truncate text-xs leading-tight font-medium @[39rem]:block', estilo.texto)}>
-                  {estilo.corta}
-                </span>
-              )}
-              {horario && (
-                <span className="mt-auto hidden truncate text-xs text-muted-foreground tabular-nums @[43rem]:block">{horario}</span>
-              )}
             </button>
           )
         })}
